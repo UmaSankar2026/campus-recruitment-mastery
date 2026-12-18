@@ -160,8 +160,8 @@ function landing(){
     <div class="row"><button class="btn pri" onclick="go('register')">Start free: Bronze</button><button class="btn sec" onclick="document.getElementById('lv').scrollIntoView({behavior:'smooth'})">See the levels</button></div>
   </div></div>
   <div class="wrap">
-  <section class="blk"><h2>10 games</h2><p class="sub">Motion Challenge is live in this demo. The others are on the way.</p>
-    <div class="grid2 w4">${GAMES.map(g=>`<div class="game"><b>${g[0]}</b><small>${g[1]}</small><div style="margin-top:8px"><span class="tag ${g[2]?'live':'soon'}">${g[2]?'Demo':'Soon'}</span></div></div>`).join('')}</div>
+  <section class="blk"><h2>10 games</h2><p class="sub">Motion Challenge is first. The other games are being added.</p>
+    <div class="grid2 w4">${GAMES.map(g=>`<div class="game"><b>${g[0]}</b><small>${g[1]}</small><div style="margin-top:8px"><span class="tag ${g[2]?'live':'soon'}">${g[2]?'Live':'Soon'}</span></div></div>`).join('')}</div>
   </section>
   <section class="blk" id="lv"><h2>5 levels, one ladder</h2><p class="sub">Bronze (free): 10 games &times; 3 sets &times; 25 = 750 questions. Silver to Diamond: 10 games &times; 10 sets &times; 25 = 2,500 questions per level, 10,000 in total.</p>
     <div class="ladder">${LEVELS.map((l,i)=>`<div class="lv"><div class="dot" style="background:${l.c}">${i+1}</div><div style="flex:1"><b>${l.name}</b> <span class="tag ${l.free?'free':'paid'}">${l.free?'Free':'Paid'}</span><div style="font-size:13px;color:var(--mut)">${l.desc}</div></div></div>`).join('')}</div>
@@ -276,15 +276,16 @@ function payNow(){ S.msg='Online payment of &#8377;99 is being set up and will o
 /* ---------- LEVEL (games x sets) ---------- */
 async function openLevel(id){
   S.lvl=id; S.view='loading'; render();
-  const r=await sb.from('best_scores').select('game_id,set_no,pct').eq('level_id',id);
+  const [r,av]=await Promise.all([sb.from('best_scores').select('game_id,set_no,pct').eq('level_id',id), sb.rpc('available_sets',{p_level:id})]);
   S.best={}; (r.data||[]).forEach(x=>S.best[x.game_id+':'+x.set_no]=Number(x.pct));
+  S.avail=null; if(!av.error&&Array.isArray(av.data)){ S.avail={}; av.data.forEach(x=>S.avail[x.g+':'+x.s]=1); }
   go('level',id);
 }
 function level(){
   const l=LEVELS.find(x=>x.id===S.lvl), n=SETS_PER(l.id);
-  return `<div class="wrap"><section class="blk"><p class="sub" style="margin:0"><a href="#" onclick="goDash();return false">&larr; Levels</a></p><h2 style="color:${l.c==='#EAB308'?'#A16207':'inherit'}">${l.name} level</h2><p class="sub">10 games &times; ${n} sets &times; 25 questions. Tap a set to play. Your best score in each set counts.</p>${S.msg?`<div class="card" style="margin-bottom:12px">${esc(S.msg)}</div>`:''}
+  return `<div class="wrap"><section class="blk"><p class="sub" style="margin:0"><a href="#" onclick="goDash();return false">&larr; Levels</a></p><h2 style="color:${l.c==='#EAB308'?'#A16207':'inherit'}">${l.name} level</h2><p class="sub">10 games &times; ${n} sets &times; 25 questions. Tap a dark set to play; faded sets are coming soon. Your best score in each set counts.</p>${S.msg?`<div class="card" style="margin-bottom:12px">${esc(S.msg)}</div>`:''}
    ${GAMES_UI.map(([gid,gn],gi)=>`<div class="sect"><h4><span>${gi+1}. ${gn}</span></h4>
-     <div class="sets">${Array.from({length:n},(_,i)=>{ const b=S.best[gid+':'+(i+1)]; return `<div class="set ${b!==undefined?'done':'go'}" onclick="startSet('${gid}',${i+1})" title="${b!==undefined?'Best '+Math.round(b)+'%':''}">${i+1}</div>`}).join('')}</div></div>`).join('')}
+     <div class="sets">${Array.from({length:n},(_,i)=>{ const b=S.best[gid+':'+(i+1)]; const ready=!S.avail||S.avail[gid+':'+(i+1)]; if(!ready) return `<div class="set" style="opacity:.45;cursor:default" title="Coming soon">${i+1}</div>`; return `<div class="set ${b!==undefined?'done':'go'}" onclick="startSet('${gid}',${i+1})" title="${b!==undefined?'Best '+Math.round(b)+'%':''}">${i+1}</div>`}).join('')}</div></div>`).join('')}
   </section></div>`;
 }
 
