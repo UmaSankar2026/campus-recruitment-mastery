@@ -202,7 +202,7 @@ function register(){
    <p class="sub" style="margin:0">Already registered? <a href="#" onclick="go('login');return false">Log in</a></p>
   </div></div></section></div>`;
 }
-function errMsg(e){ const m=(e&&e.message)||String(e); if(/rate limit|too many|seconds/i.test(m)) return 'Too many attempts. Please wait a minute and try again.'; if(/signups not allowed|not found|no user/i.test(m)) return 'No account found for this email. Please register first.'; return m; }
+function errMsg(e){ let m=(e&&e.message)||String(e); m=m.replace(/^(DEVICE_LIMIT|SESSION_REPLACED):\s*/,''); if(/rate limit|too many|seconds/i.test(m)) return 'Too many attempts. Please wait a minute and try again.'; if(/signups not allowed|not found|no user/i.test(m)) return 'No account found for this email. Please register first.'; return m; }
 async function doReg(){
   const v=id=>$('#'+id).value.trim(); const e=$('#rerr');
   if(!v('rn')) return e.textContent='Please enter your name.';
@@ -242,12 +242,27 @@ async function doOtp(){
   $('#obtn').disabled=true; e.textContent='Checking...';
   const {data,error}=await sb.auth.verifyOtp({email:S.pending.email,token:tok,type:'email'});
   if(error){ $('#obtn').disabled=false; return e.textContent='That code is wrong or has expired. Try again or request a new code.'; }
-  S.session=data.session; await goDash();
+  S.session=data.session; if(!(await claimDevice())) return; await goDash();
 }
 async function resend(){
   const e=$('#oerr'); e.textContent='Sending a new code...';
   const {error}=await sb.auth.signInWithOtp({email:S.pending.email,options:{shouldCreateUser:!!S.pending.name,data:S.pending.name?{full_name:S.pending.name,mobile:S.pending.mobile,college:S.pending.college,branch:S.pending.branch,year:S.pending.year}:undefined}});
   e.textContent=error?errMsg(error):'A new code has been sent.';
+}
+
+/* ---------- DEVICE LIMIT ---------- */
+function deviceId(){ try{ let d=localStorage.getItem('ga_device'); if(!d){ d='d'+Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem('ga_device',d); } return d; }catch(e){ return 'nostore-'+(navigator.userAgent||'x').length+'-'+screen.width; } }
+function deviceLabel(){ return ((navigator.userAgent||'').slice(0,60)); }
+async function claimDevice(){
+  const {error}=await sb.rpc('register_device',{p_device_id:deviceId(),p_label:deviceLabel()});
+  if(!error) return true;
+  const m=error.message||'';
+  if(/DEVICE_LIMIT/.test(m)){ await sb.auth.signOut(); S.session=null; S.profile=null; alert(errMsg(error)); go('login'); return false; }
+  return true; // if the rule is not installed yet, or a network hiccup, do not block the student
+}
+async function handleSessionErr(error){
+  if(error&&/SESSION_REPLACED/.test(error.message||'')){ await sb.auth.signOut(); S.session=null; S.profile=null; alert(errMsg(error)); go('login'); return true; }
+  return false;
 }
 async function logout(){ await sb.auth.signOut(); S.session=null; S.profile=null; go('landing'); }
 
@@ -340,6 +355,7 @@ function level(){
 async function startSet(game,setNo){
   S.game=game; S.setNo=setNo; S.view='loading'; render();
   const {data,error}=await sb.rpc('get_set',{p_game:game,p_level:S.lvl,p_set:setNo});
+  if(await handleSessionErr(error)) return;
   if(error||!data||!data.length){ S.msg=error?errMsg(error):'This set is not ready yet. More sets are added regularly.'; S.view='level'; render(); window.scrollTo(0,0); return; }
   S.qs=data; S.ans={}; S.qi=0; S.t0=Date.now(); go('play');
   S.tick=setInterval(()=>{const e=$('#tm'); if(e){const s=Math.floor((Date.now()-S.t0)/1000); e.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}},500);
@@ -377,6 +393,7 @@ async function finishSet(){
   clearInterval(S.tick); const secs=Math.floor((Date.now()-S.t0)/1000);
   S.view='loading'; render();
   const {data,error}=await sb.rpc('submit_set',{p_game:S.game,p_level:S.lvl,p_set:S.setNo,p_answers:S.ans,p_seconds:secs});
+  if(await handleSessionErr(error)) return;
   if(error){ S.msg=errMsg(error); S.view='level'; render(); return; }
   S.res=data; S.res.secs=secs; go('result');
 }
@@ -413,10 +430,9 @@ function render(){
   if(vq){ S.view='verify'; render(); const r=await sb.rpc('verify_certificate',{p_serial:vq}); S.ver=(r.data)||{valid:false}; render(); return; }
   const {data}=await sb.auth.getSession();
   S.session=data&&data.session;
-  if(S.session) await goDash(); else render();
+  if(S.session){ if(await claimDevice()) await goDash(); } else render();
 })();
 
 </script>
 </body>
 </html>
-
