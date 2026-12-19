@@ -76,6 +76,20 @@ input:focus,select:focus{outline:0;border-color:var(--navy)}
 .lcard.locked{background:#F8FAFC}
 .lcard h3{margin:0;font-size:17px}
 .lcard p{margin:4px 0 0;font-size:13px;color:var(--mut)}
+.gcards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-items:start}
+@media(max-width:900px){.gcards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.gcards{grid-template-columns:1fr}}
+.gcard{background:#fff;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.08);overflow:hidden}
+.gbtn{width:100%;background:#fff;border:none;cursor:pointer;padding:14px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;font-family:inherit}
+.gnum{display:block;font-size:11px;font-weight:700;letter-spacing:1.5px;color:#94A3B8}
+.gtit{display:block;font-size:15.5px;font-weight:800;color:#0B1B3A;margin:2px 0}
+.gsub{display:block;font-size:12.5px;color:#64748B}
+.garr{color:#1A4FA0;transition:transform .25s;flex-shrink:0}
+.gpanel{background:#EEF3FC;border-top:1px solid #E0E8F5;padding:12px 10px 14px}
+.glab{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#1A4FA0;margin-bottom:10px}
+.sets5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.set.big{padding:12px 0;font-size:15px;border-radius:10px;cursor:pointer}
+.set.big small{display:block;font-size:10px;font-weight:600;opacity:.8}
 .sect{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 .sect h4{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .sets{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
@@ -370,11 +384,23 @@ async function openLevel(id){
   S.avail=null; if(!av.error&&Array.isArray(av.data)){ S.avail={}; av.data.forEach(x=>S.avail[x.g+':'+x.s]=1); }
   go('level',id);
 }
+const GCOL=['#E63946','#F4A261','#2A9D8F','#8338EC','#E9C46A','#3A86FF','#06D6A0','#EF476F','#FFD166','#118AB2'];
+function toggleG(g){ S.openG=(S.openG===g)?null:g; render(); }
 function level(){
   const l=LEVELS.find(x=>x.id===S.lvl), n=SETS_PER(l.id);
-  return `<div class="wrap"><section class="blk"><p class="sub" style="margin:0"><a href="#" onclick="goDash();return false">&larr; Levels</a></p><h2 style="color:${l.c==='#EAB308'?'#A16207':'inherit'}">${l.name} level</h2><p class="sub">${GAMES_UI.length} games &times; ${n} sets &times; ${S.lvl==='bronze'?10:25} questions. Tap a dark set to play; faded sets are coming soon. Your best score in each set counts.</p>${S.msg?`<div class="card" style="margin-bottom:12px">${esc(S.msg)}</div>`:''}
-   ${GAMES_UI.map(([gid,gn],gi)=>`<div class="sect"><h4><span>${gi+1}. ${gn}</span></h4>
-     <div class="sets">${Array.from({length:n},(_,i)=>{ const b=S.best[gid+':'+(i+1)]; const ready=!S.avail||S.avail[gid+':'+(i+1)]; if(!ready) return `<div class="set" style="opacity:.45;cursor:default" title="Coming soon">${i+1}</div>`; return `<div class="set ${b!==undefined?'done':'go'}" onclick="startSet('${gid}',${i+1})" title="${b!==undefined?'Best '+Math.round(b)+'%':''}">${i+1}</div>`}).join('')}</div></div>`).join('')}
+  const card=([gid,gn],gi)=>{
+    let done=0,sum=0,ready=0;
+    for(let i=1;i<=n;i++){ const b=S.best[gid+':'+i]; if(b!==undefined){done++;sum+=b;} if(!S.avail||S.avail[gid+':'+i]) ready++; }
+    const open=S.openG===gid, avg=done?Math.round(sum/done):null;
+    const sets=Array.from({length:n},(_,i)=>{ const b=S.best[gid+':'+(i+1)]; const ok=!S.avail||S.avail[gid+':'+(i+1)];
+      if(!ok) return `<div class="set big" style="opacity:.45;cursor:default" title="Coming soon">${i+1}</div>`;
+      return `<div class="set big ${b!==undefined?'done':'go'}" onclick="startSet('${gid}',${i+1})">${i+1}${b!==undefined?`<small>${Math.round(b)}%</small>`:''}</div>`}).join('');
+    return `<div class="gcard" style="border-left:5px solid ${GCOL[gi%10]}">
+      <button class="gbtn" onclick="toggleG('${gid}')"><span><span class="gnum">GAME ${String(gi+1).padStart(2,'0')}</span><span class="gtit">${gn}</span><span class="gsub">${done}/${n} sets done${avg!==null?' \u00b7 avg '+avg+'%':''}</span></span><span class="garr" style="transform:rotate(${open?90:0}deg)">\u25B6</span></button>
+      ${open?`<div class="gpanel"><div class="glab">Choose a set</div><div class="sets5">${sets}</div></div>`:''}</div>`;
+  };
+  return `<div class="wrap" style="max-width:1180px"><section class="blk"><p class="sub" style="margin:0"><a href="#" onclick="goDash();return false">&larr; Levels</a></p><h2 style="color:${l.c==='#EAB308'?'#A16207':'inherit'}">${l.name} level</h2><p class="sub">${GAMES_UI.length} games &times; ${n} sets &times; ${S.lvl==='bronze'?10:25} questions. Tap a game, then a dark set to play; faded sets are coming soon. Your best score in each set counts.</p>${S.msg?`<div class="card" style="margin-bottom:12px">${esc(S.msg)}</div>`:''}
+   <div class="gcards">${GAMES_UI.map(card).join('')}</div>
   </section></div>`;
 }
 
