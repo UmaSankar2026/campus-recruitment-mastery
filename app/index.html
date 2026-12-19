@@ -155,7 +155,7 @@ const GAMES=[['Motion Challenge','Sliding blocks, minimum steps',true],['Water J
 function landing(){
   return `
   <div class="hero"><div class="wrap">
-    <div class="chips"><span class="chip">10,000 paid puzzles</span><span class="chip">10 games</span><span class="chip">5 levels</span><span class="chip">Bronze is free (750 puzzles)</span></div>
+    <div class="chips"><span class="chip">10,000 paid puzzles</span><span class="chip">10 games</span><span class="chip">5 levels</span><span class="chip">Bronze is free (300 puzzles)</span></div>
     <h1>Gamified <em>Arithmetic</em></h1>
     <p>Practise the game-based aptitude rounds used in campus hiring. Every puzzle is checked by a solver, so the answer and the solution steps are always right.</p>
     <div class="row"><button class="btn pri" onclick="go('register')">Start free: Bronze</button><button class="btn sec" onclick="document.getElementById('lv').scrollIntoView({behavior:'smooth'})">See the levels</button></div>
@@ -164,7 +164,7 @@ function landing(){
   <section class="blk"><h2>10 games</h2><p class="sub">Motion Challenge and Water Jug are live. The other games are being added.</p>
     <div class="grid2 w4">${GAMES.map(g=>`<div class="game"><b>${g[0]}</b><small>${g[1]}</small><div style="margin-top:8px"><span class="tag ${g[2]?'live':'soon'}">${g[2]?'Live':'Soon'}</span></div></div>`).join('')}</div>
   </section>
-  <section class="blk" id="lv"><h2>5 levels, one ladder</h2><p class="sub">Bronze (free): 10 games &times; 3 sets &times; 25 = 750 questions. Silver to Diamond: 10 games &times; 10 sets &times; 25 = 2,500 questions per level, 10,000 in total.</p>
+  <section class="blk" id="lv"><h2>5 levels, one ladder</h2><p class="sub">Bronze (free): 10 games &times; 3 sets &times; 10 = 300 questions. Silver to Diamond: 10 games &times; 10 sets &times; 25 = 2,500 questions per level, 10,000 in total.</p>
     <div class="ladder">${LEVELS.map((l,i)=>`<div class="lv"><div class="dot" style="background:${l.c}">${i+1}</div><div style="flex:1"><b>${l.name}</b> <span class="tag ${l.free?'free':'paid'}">${l.free?'Free':'Paid'}</span><div style="font-size:13px;color:var(--mut)">${l.desc}</div></div></div>`).join('')}</div>
   </section>
   <section class="blk"><h2>How it works</h2><p class="sub">&nbsp;</p>
@@ -176,7 +176,7 @@ function landing(){
     </ol>
   </section>
   <section class="blk"><h2>Badges and certificate</h2>
-    <p class="sub">4 badges in every level: Level, Perfect (25/25 in a set), Speed, and a 7-day Streak.</p>
+    <p class="sub">4 badges in every level: Level, Perfect (full marks in a set), Speed, and a 7-day Streak.</p>
     <div class="card"><table class="t"><tr><th>Overall average</th><th>Grade</th></tr>
       <tr><td>90% and above</td><td><b>A</b></td></tr><tr><td>80% to 89.99%</td><td><b>B</b></td></tr><tr><td>70% to 79.99%</td><td><b>C</b></td></tr><tr><td>60% to 69.99%</td><td><b>D</b></td></tr><tr><td>50% to 59.99%</td><td><b>E</b></td></tr></table>
       <p class="sub" style="margin:10px 0 0">Overall average = the average of your five level averages (each level counts equally). One certificate per student, with a verification QR code.</p></div>
@@ -316,7 +316,7 @@ function dash(){
   }).join('');
   return `<div class="wrap"><section class="blk"><h2>Hello, ${esc((S.profile.full_name||'').split(' ')[0])}</h2><p class="sub">Your levels. They open one by one.</p>${S.msg?`<div class="card" style="margin-bottom:12px">${S.msg}</div>`:''}${cards}${certCard()}${badgeGrid()}</section></div>`;
 }
-const BKINDS=[['level','Level','Average 75%+ after completing the level'],['perfect','Perfect','25/25 in any set'],['speed','Speed','75%+ in under 15 minutes'],['streak','Streak','Practise in this level 7 days in a row']];
+const BKINDS=[['level','Level','Average 75%+ after completing the level'],['perfect','Perfect','Full marks in any set'],['speed','Speed','75%+ in under 36 seconds per question'],['streak','Streak','Practise in this level 7 days in a row']];
 function badgeGrid(){
   const got=Object.keys(S.badges||{}).length;
   return `<h3 style="font-size:16px;margin:22px 0 8px">Badges <span class="sub" style="font-weight:400">(${got}/20)</span></h3>`+LEVELS.map(l=>`<div style="margin-bottom:8px"><div style="font-size:12px;font-weight:700;color:#475569;margin-bottom:4px">${l.name}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${BKINDS.map(([k,n,d])=>{const on=(S.badges||{})[k+'_'+l.id]; return `<div title="${d}" style="text-align:center;border-radius:10px;padding:8px 2px;font-size:11px;font-weight:700;border:1px solid ${on?l.c:'#E2E8F0'};background:${on?'#fff':'#F8FAFC'};color:${on?'#0B1B3A':'#94A3B8'};opacity:${on?1:.7}"><div style="font-size:20px;line-height:1.1">${on?'\u2605':'\u2606'}</div>${n}</div>`}).join('')}</div></div>`).join('');
@@ -372,7 +372,7 @@ async function openLevel(id){
 }
 function level(){
   const l=LEVELS.find(x=>x.id===S.lvl), n=SETS_PER(l.id);
-  return `<div class="wrap"><section class="blk"><p class="sub" style="margin:0"><a href="#" onclick="goDash();return false">&larr; Levels</a></p><h2 style="color:${l.c==='#EAB308'?'#A16207':'inherit'}">${l.name} level</h2><p class="sub">10 games &times; ${n} sets &times; 25 questions. Tap a dark set to play; faded sets are coming soon. Your best score in each set counts.</p>${S.msg?`<div class="card" style="margin-bottom:12px">${esc(S.msg)}</div>`:''}
+  return `<div class="wrap"><section class="blk"><p class="sub" style="margin:0"><a href="#" onclick="goDash();return false">&larr; Levels</a></p><h2 style="color:${l.c==='#EAB308'?'#A16207':'inherit'}">${l.name} level</h2><p class="sub">10 games &times; ${n} sets &times; ${S.lvl==='bronze'?10:25} questions. Tap a dark set to play; faded sets are coming soon. Your best score in each set counts.</p>${S.msg?`<div class="card" style="margin-bottom:12px">${esc(S.msg)}</div>`:''}
    ${GAMES_UI.map(([gid,gn],gi)=>`<div class="sect"><h4><span>${gi+1}. ${gn}</span></h4>
      <div class="sets">${Array.from({length:n},(_,i)=>{ const b=S.best[gid+':'+(i+1)]; const ready=!S.avail||S.avail[gid+':'+(i+1)]; if(!ready) return `<div class="set" style="opacity:.45;cursor:default" title="Coming soon">${i+1}</div>`; return `<div class="set ${b!==undefined?'done':'go'}" onclick="startSet('${gid}',${i+1})" title="${b!==undefined?'Best '+Math.round(b)+'%':''}">${i+1}</div>`}).join('')}</div></div>`).join('')}
   </section></div>`;
