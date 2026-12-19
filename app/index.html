@@ -128,7 +128,7 @@ input:focus,select:focus{outline:0;border-color:var(--navy)}
 const SUPABASE_URL='https://rvrgssghqvsbfazqkvuv.supabase.co';
 const SUPABASE_KEY='sb_publishable_BXhw6JHE2N35Qn5wweWHfw_SbzouBrr';
 let sb=null;
-const GAMES_UI=[
+let GAMES_UI=[
  ['motion','Motion Challenge'],['jug','Water Jug'],['balance','Balance & Weighing'],['grid','Number Grid'],['pattern','Pattern Builder'],
  ['path','Path & Cost'],['switch','Logic Switches'],['order','Order & Memory'],['crypt','Cryptarithm'],['dice','Dice & Cube']];
 const SETS_PER=l=>l==='bronze'?3:10;
@@ -372,7 +372,7 @@ async function openLevel(id){
 }
 function level(){
   const l=LEVELS.find(x=>x.id===S.lvl), n=SETS_PER(l.id);
-  return `<div class="wrap"><section class="blk"><p class="sub" style="margin:0"><a href="#" onclick="goDash();return false">&larr; Levels</a></p><h2 style="color:${l.c==='#EAB308'?'#A16207':'inherit'}">${l.name} level</h2><p class="sub">10 games &times; ${n} sets &times; ${S.lvl==='bronze'?10:25} questions. Tap a dark set to play; faded sets are coming soon. Your best score in each set counts.</p>${S.msg?`<div class="card" style="margin-bottom:12px">${esc(S.msg)}</div>`:''}
+  return `<div class="wrap"><section class="blk"><p class="sub" style="margin:0"><a href="#" onclick="goDash();return false">&larr; Levels</a></p><h2 style="color:${l.c==='#EAB308'?'#A16207':'inherit'}">${l.name} level</h2><p class="sub">${GAMES_UI.length} games &times; ${n} sets &times; ${S.lvl==='bronze'?10:25} questions. Tap a dark set to play; faded sets are coming soon. Your best score in each set counts.</p>${S.msg?`<div class="card" style="margin-bottom:12px">${esc(S.msg)}</div>`:''}
    ${GAMES_UI.map(([gid,gn],gi)=>`<div class="sect"><h4><span>${gi+1}. ${gn}</span></h4>
      <div class="sets">${Array.from({length:n},(_,i)=>{ const b=S.best[gid+':'+(i+1)]; const ready=!S.avail||S.avail[gid+':'+(i+1)]; if(!ready) return `<div class="set" style="opacity:.45;cursor:default" title="Coming soon">${i+1}</div>`; return `<div class="set ${b!==undefined?'done':'go'}" onclick="startSet('${gid}',${i+1})" title="${b!==undefined?'Best '+Math.round(b)+'%':''}">${i+1}</div>`}).join('')}</div></div>`).join('')}
   </section></div>`;
@@ -409,7 +409,16 @@ function qBody(q){
   return (b.rules?`<div class="rules"><b>Rules:</b> ${esc(b.rules)}</div>`:'')+`<div class="q">${esc(b.text||'')}</div>`
    +(b.chips?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">${b.chips.map(c=>`<span style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:10px;padding:6px 12px;font-weight:700;color:#1E3A8A">${esc(c)}</span>`).join('')}</div>`:'')
    +(b.coins&&b.coins<=30?`<div class="board">${coinSVG(b.coins)}</div>`:'')
-   +(b.series?seriesHTML(b.series):'')+(b.grid?gridHTML(b.grid):'')+(b.lamps?lampSVG(b.lamps):'')+(b.dice?diceSVG(b.dice.views):'');
+   +(b.eq?eqHTML(b.eq):'')+(b.series?seriesHTML(b.series):'')+(b.grid?gridHTML(b.grid):'')+(b.lamps?lampSVG(b.lamps):'')+(b.dice?diceSVG(b.dice.views):'');
+}
+function eqHTML(e){
+  const chip=(t,st)=>`<span style="display:inline-block;min-width:34px;text-align:center;padding:8px 6px;border-radius:10px;font-weight:800;font-size:19px;${st}">${esc(t)}</span>`;
+  let h=`<div class="board" style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-items:center;margin:0 0 12px">`;
+  e.parts.forEach(p=>{ if(p.t==='b') h+=chip('?','background:#FEF3C7;border:2px dashed #D97706;color:#92400E'); else if(p.t==='f') h+=chip(p.v,'background:#FFEDD5;border:1px solid #FDBA74;color:#9A3412'); else h+=chip(p.v,'color:#334155;min-width:20px;padding:8px 2px'); });
+  h+=chip('=','color:#334155;min-width:20px;padding:8px 2px')+chip(e.rhs,'background:#EEF2FF;border:1px solid #C7D2FE;color:#1E3A8A');
+  h+='</div><div style="text-align:center;font-size:12px;color:#64748B;margin:0 0 4px">Digits you can still use</div><div style="display:flex;gap:6px;justify-content:center;margin:0 0 14px">';
+  for(let d=1;d<=9;d++){ const u=e.used.includes(d); h+=`<span style="width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;font-weight:700;${u?'background:#E5E7EB;color:#9CA3AF;text-decoration:line-through':'background:#DCFCE7;color:#166534;border:1px solid #86EFAC'}">${d}</span>`; }
+  return h+'</div>';
 }
 function seriesHTML(a){ return `<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 14px">${a.map(v=>`<span style="min-width:44px;text-align:center;padding:9px 8px;border-radius:10px;font-weight:800;font-size:17px;${v==='?'?'background:#FEF3C7;border:2px dashed #D97706;color:#92400E':'background:#EEF2FF;border:1px solid #C7D2FE;color:#1E3A8A'}">${esc(v)}</span>`).join('')}</div>`; }
 function gridHTML(g){
@@ -503,9 +512,16 @@ function render(){
   $('#app').innerHTML=VIEWS[S.view]();
   nav();
 }
+
+const PREVIEW=/preview/.test(location.search+location.hash);
+async function loadGames(){
+  try{ const {data,error}=await sb.from('games').select('id,name,position,active').order('position');
+    if(!error&&data&&data.length){ const l=data.filter(g=>g.active||PREVIEW).map(g=>[g.id,g.name]); if(l.length) GAMES_UI=l; } }catch(e){}
+}
 (async function init(){
   if(!window.supabase){ $('#app').innerHTML='<div class="wrap"><section class="blk"><p class="sub">Could not load. Please check your internet connection and refresh.</p></section></div>'; return; }
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  await loadGames();
   const vq=new URLSearchParams(location.search).get('verify');
   if(vq){ S.view='verify'; render(); const r=await sb.rpc('verify_certificate',{p_serial:vq}); S.ver=(r.data)||{valid:false}; render(); return; }
   const {data}=await sb.auth.getSession();
