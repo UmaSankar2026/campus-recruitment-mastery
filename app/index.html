@@ -143,7 +143,7 @@ function nav(){
 }
 const LEVELS_UI={bronze:'#CD7F32',silver:'#94A3B8',gold:'#EAB308',platinum:'#818CF8',diamond:'#38BDF8'};
 const LEVELS=[
- {id:'bronze',name:'Bronze',c:'#CD7F32',free:true,desc:'Learn the rules. One movable block, short paths (3\u20136 steps).'},
+ {id:'bronze',name:'Bronze',c:'#CD7F32',free:true,desc:'A taste of the full course. Set 1 basic, Set 2 medium, Set 3 hard. One movable block.'},
  {id:'silver',name:'Silver',c:'#94A3B8',desc:'Two blocks. You must clear the way first (6\u20139 steps).'},
  {id:'gold',name:'Gold',c:'#EAB308',desc:'Three blocks, squares and rectangles. Real test level (8\u201311 steps).'},
  {id:'platinum',name:'Platinum',c:'#818CF8',desc:'Four blocks and traps. Wrong first moves cost steps (11\u201314).'},
@@ -428,7 +428,7 @@ const DN={'-1,0':'up','1,0':'down','0,-1':'left','0,1':'right'};
 function solSteps(sol){
   if(!sol||!sol.path) return '';
   const st=sol.path.map(m=>`<li>${m[0]==='ball'?'Ball moves':'Block slides'} ${DN[m[1].join(',')]} to row ${m[2][0]+1}, column ${m[2][1]+1}.</li>`).join('');
-  const trap=sol.d_fixed>sol.answer?`<div style="margin-top:6px"><b>Trap:</b> if the block is never moved, the ball needs ${sol.d_fixed} steps.</div>`:'';
+  const trap=sol.d_fixed===-1?`<div style="margin-top:6px"><b>Note:</b> the ball cannot reach the target unless the block is moved.</div>`:sol.d_fixed>sol.answer?`<div style="margin-top:6px"><b>Trap:</b> if the block is never moved, the ball needs ${sol.d_fixed} steps.</div>`:'';
   return `<ol>${st}</ol>${trap}`;
 }
 function result(){
