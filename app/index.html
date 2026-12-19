@@ -149,7 +149,7 @@ const LEVELS=[
  {id:'platinum',name:'Platinum',c:'#818CF8',desc:'Four blocks and traps. Wrong first moves cost steps (11\u201314).'},
  {id:'diamond',name:'Diamond',c:'#38BDF8',desc:'Five blocks, several traps. For toppers (14\u201318 steps).'}
 ];
-const GAMES=[['Motion Challenge','Sliding blocks, minimum steps',true],['Water Jug','Minimum pours to measure',false],['Balance & Weighing','Minimum weighings',false],['Number Grid','Fill the grid by the rules',false],['Pattern Builder','Complete the sequence',false],['Path & Cost','Cheapest route',false],['Logic Switches','Minimum toggles',false],['Order & Memory','Follow the operations',false],['Cryptarithm','Letters stand for digits',false],['Dice & Cube','Faces, rotations, colours',false]];
+const GAMES=[['Motion Challenge','Sliding blocks, minimum steps',true],['Water Jug','Minimum pours to measure',true],['Balance & Weighing','Minimum weighings',false],['Number Grid','Fill the grid by the rules',false],['Pattern Builder','Complete the sequence',false],['Path & Cost','Cheapest route',false],['Logic Switches','Minimum toggles',false],['Order & Memory','Follow the operations',false],['Cryptarithm','Letters stand for digits',false],['Dice & Cube','Faces, rotations, colours',false]];
 
 /* ---------- LANDING ---------- */
 function landing(){
@@ -161,7 +161,7 @@ function landing(){
     <div class="row"><button class="btn pri" onclick="go('register')">Start free: Bronze</button><button class="btn sec" onclick="document.getElementById('lv').scrollIntoView({behavior:'smooth'})">See the levels</button></div>
   </div></div>
   <div class="wrap">
-  <section class="blk"><h2>10 games</h2><p class="sub">Motion Challenge is first. The other games are being added.</p>
+  <section class="blk"><h2>10 games</h2><p class="sub">Motion Challenge and Water Jug are live. The other games are being added.</p>
     <div class="grid2 w4">${GAMES.map(g=>`<div class="game"><b>${g[0]}</b><small>${g[1]}</small><div style="margin-top:8px"><span class="tag ${g[2]?'live':'soon'}">${g[2]?'Live':'Soon'}</span></div></div>`).join('')}</div>
   </section>
   <section class="blk" id="lv"><h2>5 levels, one ladder</h2><p class="sub">Bronze (free): 10 games &times; 3 sets &times; 25 = 750 questions. Silver to Diamond: 10 games &times; 10 sets &times; 25 = 2,500 questions per level, 10,000 in total.</p>
@@ -403,7 +403,19 @@ function qBody(q){
   if(S.game==='motion') return `<div class="rules"><b>Rules:</b> the orange ball moves 1 cell up, down, left or right = 1 step. A movable (blue) block slides 1 cell = 1 step. Grey cells never move. Nothing can enter a cell that is occupied.</div>
    <div class="q">What is the minimum number of steps for the orange ball to reach the black ball?</div><div class="board">${gridSVG(q.body)}</div>
    <div class="legend"><span><i style="background:#F97316"></i>Orange ball</span><span><i style="background:#111827"></i>Black ball</span><span><i style="background:#2563EB"></i>Movable block</span><span><i style="background:#6B7280"></i>Fixed</span></div>`;
+  if(S.game==='jug'){ const b=q.body; return `<div class="rules"><b>Rules:</b> ${b.mode==='tap'?'each step is one of: fill a jug completely from the tap, empty a jug completely, or pour from one jug into another until the first is empty or the second is full. You cannot measure by eye.':'each step is one pour from one jug into another, until the first is empty or the second is full. There is no tap, and water cannot be thrown away.'}</div>
+   <div class="q">${esc(b.text)}</div><div class="board">${jugSVG(b)}</div>`; }
   return `<div class="q">${esc(q.body.text||'')}</div>`;
+}
+function jugSVG(b){
+  const n=b.caps.length, mx=Math.max(...b.caps), u=Math.min(18,170/mx), W=n*92+20, H=mx*u+52;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Jugs">`;
+  b.caps.forEach((c,i)=>{ const x=20+i*92, h=c*u, y=H-30-h, w=56, f=b.start[i]*u;
+    if(f>0) s+=`<rect x="${x}" y="${H-30-f}" width="${w}" height="${f}" fill="#60A5FA"/>`;
+    s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" stroke="#334155" stroke-width="2.5"/>`;
+    s+=`<text x="${x+w/2}" y="${H-10}" text-anchor="middle" font-size="14" font-weight="700" fill="#0B1B3A">${c} L</text>`;
+    if(f>0) s+=`<text x="${x+w/2}" y="${H-30-f/2+5}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${b.start[i]}</text>`; });
+  return s+'</svg>';
 }
 function play(){
   const q=S.qs[S.qi], chosen=S.ans[q.q_no], last=S.qi===S.qs.length-1;
@@ -426,6 +438,7 @@ async function finishSet(){
 }
 const DN={'-1,0':'up','1,0':'down','0,-1':'left','0,1':'right'};
 function solSteps(sol){
+  if(sol&&sol.text) return '<ol>'+sol.text.map(t=>'<li>'+esc(t.replace(/^\d+\.\s*/,''))+'</li>').join('')+'</ol>';
   if(!sol||!sol.path) return '';
   const st=sol.path.map(m=>`<li>${m[0]==='ball'?'Ball moves':'Block slides'} ${DN[m[1].join(',')]} to row ${m[2][0]+1}, column ${m[2][1]+1}.</li>`).join('');
   const trap=sol.d_fixed===-1?`<div style="margin-top:6px"><b>Note:</b> the ball cannot reach the target unless the block is moved.</div>`:sol.d_fixed>sol.answer?`<div style="margin-top:6px"><b>Trap:</b> if the block is never moved, the ball needs ${sol.d_fixed} steps.</div>`:'';
