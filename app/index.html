@@ -149,7 +149,7 @@ const LEVELS=[
  {id:'platinum',name:'Platinum',c:'#818CF8',desc:'Four blocks and traps. Wrong first moves cost steps (11\u201314).'},
  {id:'diamond',name:'Diamond',c:'#38BDF8',desc:'Five blocks, several traps. For toppers (14\u201318 steps).'}
 ];
-const GAMES=[['Motion Challenge','Sliding blocks, minimum steps',true],['Water Jug','Minimum pours to measure',true],['Balance & Weighing','Minimum weighings',false],['Number Grid','Fill the grid by the rules',false],['Pattern Builder','Complete the sequence',false],['Path & Cost','Cheapest route',false],['Logic Switches','Minimum toggles',false],['Order & Memory','Follow the operations',false],['Cryptarithm','Letters stand for digits',false],['Dice & Cube','Faces, rotations, colours',false]];
+const GAMES=[['Motion Challenge','Sliding blocks, minimum steps',true],['Water Jug','Minimum pours to measure',true],['Balance & Weighing','Minimum weighings',true],['Number Grid','Fill the grid by the rules',true],['Pattern Builder','Complete the sequence',true],['Path & Cost','Cheapest route',true],['Logic Switches','Minimum toggles',true],['Order & Memory','Follow the operations',true],['Cryptarithm','Letters stand for digits',true],['Dice & Cube','Faces, rotations, colours',true]];
 
 /* ---------- LANDING ---------- */
 function landing(){
@@ -161,7 +161,7 @@ function landing(){
     <div class="row"><button class="btn pri" onclick="go('register')">Start free: Bronze</button><button class="btn sec" onclick="document.getElementById('lv').scrollIntoView({behavior:'smooth'})">See the levels</button></div>
   </div></div>
   <div class="wrap">
-  <section class="blk"><h2>10 games</h2><p class="sub">Motion Challenge and Water Jug are live. The other games are being added.</p>
+  <section class="blk"><h2>10 games</h2><p class="sub">All 10 games are live in Bronze.</p>
     <div class="grid2 w4">${GAMES.map(g=>`<div class="game"><b>${g[0]}</b><small>${g[1]}</small><div style="margin-top:8px"><span class="tag ${g[2]?'live':'soon'}">${g[2]?'Live':'Soon'}</span></div></div>`).join('')}</div>
   </section>
   <section class="blk" id="lv"><h2>5 levels, one ladder</h2><p class="sub">Bronze (free): 10 games &times; 3 sets &times; 10 = 300 questions. Silver to Diamond: 10 games &times; 10 sets &times; 25 = 2,500 questions per level, 10,000 in total.</p>
@@ -405,7 +405,47 @@ function qBody(q){
    <div class="legend"><span><i style="background:#F97316"></i>Orange ball</span><span><i style="background:#111827"></i>Black ball</span><span><i style="background:#2563EB"></i>Movable block</span><span><i style="background:#6B7280"></i>Fixed</span></div>`;
   if(S.game==='jug'){ const b=q.body; return `<div class="rules"><b>Rules:</b> ${b.mode==='tap'?'each step is one of: fill a jug completely from the tap, empty a jug completely, or pour from one jug into another until the first is empty or the second is full. You cannot measure by eye.':'each step is one pour from one jug into another, until the first is empty or the second is full. There is no tap, and water cannot be thrown away.'}</div>
    <div class="q">${esc(b.text)}</div><div class="board">${jugSVG(b)}</div>`; }
-  return `<div class="q">${esc(q.body.text||'')}</div>`;
+  const b=q.body;
+  return (b.rules?`<div class="rules"><b>Rules:</b> ${esc(b.rules)}</div>`:'')+`<div class="q">${esc(b.text||'')}</div>`
+   +(b.chips?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">${b.chips.map(c=>`<span style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:10px;padding:6px 12px;font-weight:700;color:#1E3A8A">${esc(c)}</span>`).join('')}</div>`:'')
+   +(b.coins&&b.coins<=30?`<div class="board">${coinSVG(b.coins)}</div>`:'')
+   +(b.series?seriesHTML(b.series):'')+(b.grid?gridHTML(b.grid):'')+(b.lamps?lampSVG(b.lamps):'')+(b.dice?diceSVG(b.dice.views):'');
+}
+function seriesHTML(a){ return `<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 14px">${a.map(v=>`<span style="min-width:44px;text-align:center;padding:9px 8px;border-radius:10px;font-weight:800;font-size:17px;${v==='?'?'background:#FEF3C7;border:2px dashed #D97706;color:#92400E':'background:#EEF2FF;border:1px solid #C7D2FE;color:#1E3A8A'}">${esc(v)}</span>`).join('')}</div>`; }
+function gridHTML(g){
+  const n=g.rows.length, m=g.rows[0].length, box=g.box;
+  let h=`<div class="board"><table style="border-collapse:collapse;margin:0 auto">`;
+  g.rows.forEach((row,i)=>{ h+='<tr>'; row.forEach((c,j)=>{
+    let t=c, bg='#fff', col='#0B1B3A', fw=700;
+    if(c&&typeof c==='object'){ t=c.t; if(c.k==='W'){bg='#9CA3AF';col='#374151'} else if(c.k==='S'){bg='#DBEAFE'} else if(c.k==='T'){bg='#DCFCE7'} else if(c.k==='C'){bg='#FEF3C7'} }
+    if(c==='?'){ bg='#FEF3C7'; col='#92400E'; fw=900 }
+    let bl='1px solid #94A3B8', bt=bl, br=bl, bb=bl;
+    if(box){ const [bh,bw]=box; if(j%bw===0) bl='3px solid #334155'; if(i%bh===0) bt='3px solid #334155'; if(j===m-1) br='3px solid #334155'; if(i===n-1) bb='3px solid #334155'; }
+    h+=`<td style="width:${m>5?44:52}px;height:${m>5?44:52}px;text-align:center;font-size:${m>5?15:17}px;font-weight:${fw};background:${bg};color:${col};border-left:${bl};border-top:${bt};border-right:${br};border-bottom:${bb}">${esc(t)}</td>`; });
+    h+='</tr>'; });
+  return h+'</table></div>';
+}
+function lampSVG(rows){
+  const R=rows.length, C=rows[0].length, d=C>8?30:40, W=C*d+16, H=R*d+16;
+  let s=`<div class="board"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Lamps">`;
+  rows.forEach((row,i)=>row.forEach((v,j)=>{ const x=8+j*d+d/2, y=8+i*d+d/2;
+    s+=`<circle cx="${x}" cy="${y}" r="${d/2-4}" fill="${v?'#FACC15':'#E5E7EB'}" stroke="${v?'#A16207':'#9CA3AF'}" stroke-width="2.5"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="${v?'#713F12':'#6B7280'}">${C>1&&R===1?j+1:''}</text>`; }));
+  return s+'</svg></div><div class="legend"><span><i style="background:#FACC15"></i>ON</span><span><i style="background:#E5E7EB"></i>OFF</span></div>';
+}
+function diceSVG(views){
+  const k=views.length, W=k*150, H=150; let s=`<div class="board"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Views of the die">`;
+  views.forEach((v,i)=>{ const cx=i*150+75, cy=70, a=40, dx=a*0.866, dy=a*0.5;
+    const top=`${cx},${cy-a} ${cx+dx},${cy-dy} ${cx},${cy} ${cx-dx},${cy-dy}`, left=`${cx-dx},${cy-dy} ${cx},${cy} ${cx},${cy+a} ${cx-dx},${cy+a-dy}`, right=`${cx},${cy} ${cx+dx},${cy-dy} ${cx+dx},${cy+a-dy} ${cx},${cy+a}`;
+    s+=`<polygon points="${top}" fill="#FEF3C7" stroke="#334155" stroke-width="2"/><polygon points="${left}" fill="#DBEAFE" stroke="#334155" stroke-width="2"/><polygon points="${right}" fill="#DCFCE7" stroke="#334155" stroke-width="2"/>`;
+    s+=`<text x="${cx}" y="${cy-dy+6}" text-anchor="middle" font-size="20" font-weight="800" fill="#0B1B3A">${v[0]}</text><text x="${cx-dx/2}" y="${cy+dy+8}" text-anchor="middle" font-size="20" font-weight="800" fill="#0B1B3A">${v[1]}</text><text x="${cx+dx/2}" y="${cy+dy+8}" text-anchor="middle" font-size="20" font-weight="800" fill="#0B1B3A">${v[2]}</text>`;
+    s+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="12" fill="#64748B">View ${i+1}</text>`; });
+  return s+'</svg></div>';
+}
+function coinSVG(n){
+  const per=Math.min(n,10), rows=Math.ceil(n/per), W=per*34+12, H=rows*34+12;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${n} coins">`;
+  for(let i=0;i<n;i++){ const x=6+(i%per)*34+17, y=6+Math.floor(i/per)*34+17; s+=`<circle cx="${x}" cy="${y}" r="14" fill="#FBBF24" stroke="#B45309" stroke-width="2"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#78350F">${i+1}</text>`; }
+  return s+'</svg>';
 }
 function jugSVG(b){
   const n=b.caps.length, mx=Math.max(...b.caps), u=Math.min(18,170/mx), W=n*92+20, H=mx*u+52;
