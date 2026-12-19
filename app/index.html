@@ -121,7 +121,7 @@ input:focus,select:focus{outline:0;border-color:var(--navy)}
 </div></header>
 <main id="app"></main>
 <footer class="foot"><div class="wrap">
-  <div><a href="#" onclick="return false">Terms</a><a href="#" onclick="return false">Privacy Policy</a><a href="#" onclick="return false">Refund Policy</a></div>
+  <div><a href="#" onclick="go('terms');return false">Terms</a><a href="#" onclick="go('privacy');return false">Privacy Policy</a><a href="mailto:campusrecruitmentmastery@gmail.com">Contact</a></div>
   <p style="margin:10px 0 0">&copy; Campus Recruitment Mastery &middot; Dr. Sai Uma Sankar Mandavilli, Certified Aptitude Trainer (22+ years in campus recruitment training). Independent practice material; not affiliated with any hiring company.</p>
 </div></footer>
 <script>
@@ -265,6 +265,33 @@ async function handleSessionErr(error){
   return false;
 }
 async function logout(){ await sb.auth.signOut(); S.session=null; S.profile=null; go('landing'); }
+
+
+/* ---------- TERMS AND PRIVACY ---------- */
+const CONTACT_EMAIL='campusrecruitmentmastery@gmail.com';
+function legalPage(title,items){
+  return `<div class="wrap"><section class="blk"><p class="sub" style="margin:0"><a href="#" onclick="S.session?goDash():go('landing');return false">&larr; Back</a></p><h2>${title}</h2><p class="sub">Effective 19 December 2026</p>${items.map(([h,t])=>`<h3 style="font-size:15px;margin:16px 0 4px">${h}</h3>${(Array.isArray(t)?t:[t]).map(x=>`<p style="margin:4px 0;font-size:14px;line-height:1.55;color:#334155">${x}</p>`).join('')}`).join('')}</section></div>`;
+}
+function terms(){ return legalPage('Terms of Use',[
+ ['1. About this service','Gamified Arithmetic is an online practice course for campus-recruitment aptitude, run by Campus Recruitment Mastery (Dr. Sai Uma Sankar Mandavilli, Certified Aptitude Trainer). It is practice material for learning. It is not affiliated with any hiring company.'],
+ ['2. Your account',['You register with your real name, email and details. You log in with a one-time code sent to your email, so keep your email secure.','One account is for one student. An account can be used on at most 2 devices and has one active login at a time. Logging in on another device ends the earlier login. Sharing an account with others is not allowed and may lead to suspension.']],
+ ['3. Levels and payment',['Bronze is free. Silver, Gold, Platinum and Diamond are unlocked together by a one-time payment of &#8377;99 (the price shown at checkout applies). Silver opens after payment. Gold, Platinum and Diamond each open after you complete the previous level (all sets attempted, level average 50% or more).','Payments are processed by our payment partner. We do not see or store your card, UPI or bank details. If you are charged twice, or money is debited but access is not given, write to us at '+CONTACT_EMAIL+' with your payment details and we will look into it.']],
+ ['4. Scores, badges and certificate',['Scores are calculated on our server. Your best score in each set counts. Badges and the certificate are awarded automatically by the rules shown in the app. One certificate is issued per student, with a certificate number that anyone can verify on our verification page.','A certificate shows that you completed the course. It does not guarantee a job or a placement.']],
+ ['5. Content and fair use','The questions, solutions, designs and certificates are our property. You may use them for your own learning. You may not copy, scrape, record, share, resell or publish them, or use bots or automated tools to answer or collect questions.'],
+ ['6. Availability and changes','New sets are added over time and some sets may not be ready yet. We try to keep the service running but cannot promise it will always be available or error-free. We may improve or change the course, the rules and these terms. Continued use means you accept the updated terms.'],
+ ['7. Liability','The service is provided as it is, as practice material. To the extent allowed by law, we are not liable for indirect losses arising from its use, including exam or interview results.'],
+ ['8. Law and contact','These terms are governed by the laws of India. For any question, write to '+CONTACT_EMAIL+'.']
+]); }
+function privacy(){ return legalPage('Privacy Policy',[
+ ['1. What we collect',['When you register: your name, mobile number, email, college, branch and year of study, and the time you accepted these terms.','While you use the course: your attempts, scores, badges and certificate; a random device ID stored in your browser and a short description of your browser, used to apply the 2-device limit; and your login session.','Payments: our payment partner records the payment. We keep only the payment status, amount and reference, not your card, UPI or bank details.']],
+ ['2. How we use it','To create and run your account, send your login code, grade your sets, show progress, award badges and the certificate, prevent account sharing, handle payments and support, and improve the questions. Your mobile number is collected for support and is not used to send you marketing messages without your permission.'],
+ ['3. Who can see it','We do not sell your data. It is processed by the services that run the course: our database and login provider (Supabase, India region), email delivery, our payment partner, and website hosting. Anyone who has your certificate number can see your name, grade, overall average and issue date on the verification page. Nothing else is public.'],
+ ['4. Browser storage','We store your login session and a device ID in your browser so that you stay logged in and the device limit works. Clearing browser data will log you out and may count the browser as a new device.'],
+ ['5. Keeping and deleting data','We keep your data while your account is active. To correct or delete your account and data, write to '+CONTACT_EMAIL+' from your registered email. Some payment records may need to be kept as required by law.'],
+ ['6. Security','Questions and answers are kept on the server and checked there. Access to your records is limited to your own account. No online service can be made completely risk-free, so please keep your email account secure.'],
+ ['7. Students under 18','The course is meant for college students and job seekers. If you are under 18, please use it with the permission of a parent or guardian.'],
+ ['8. Changes and contact','We may update this policy and will change the date above. Questions: '+CONTACT_EMAIL+'.']
+]); }
 
 /* ---------- DASHBOARD ---------- */
 async function goDash(){
@@ -417,7 +444,7 @@ function result(){
 function badgeName(id){ const [k,l]=id.split('_'); const n=(BKINDS.find(b=>b[0]===k)||[0,k])[1]; const lv=(LEVELS.find(x=>x.id===l)||{name:l}).name; return lv+' '+n; }
 function loading(){ return `<div class="wrap"><section class="blk" style="text-align:center"><p class="sub">Loading...</p></section></div>`; }
 
-const VIEWS={landing,register,login,otp,dash,level,play,result,cert,verify:verifyView,loading};
+const VIEWS={landing,register,login,otp,dash,level,play,result,cert,verify:verifyView,terms,privacy,loading};
 function render(){
   if(['dash','level','play','result','cert'].includes(S.view)&&!S.session){ S.view='login'; }
   $('#app').innerHTML=VIEWS[S.view]();
