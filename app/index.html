@@ -482,11 +482,14 @@ function gapHTML(g){
   return h+'</table></div>';
 }
 function eqHTML(e){
-  const chip=(t,st)=>`<span style="display:inline-block;min-width:34px;text-align:center;padding:8px 6px;border-radius:10px;font-weight:800;font-size:19px;${st}">${esc(t)}</span>`;
-  let h=`<div class="board" style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-items:center;margin:0 0 12px">`;
-  e.parts.forEach(p=>{ if(p.t==='b') h+=chip('?','background:#FEF3C7;border:2px dashed #D97706;color:#92400E'); else if(p.t==='f') h+=chip(p.v,'background:#FFEDD5;border:1px solid #FDBA74;color:#9A3412'); else h+=chip(p.v,'color:#334155;min-width:20px;padding:8px 2px'); });
-  h+=chip('=','color:#334155;min-width:20px;padding:8px 2px')+chip(e.rhs,'background:#EEF2FF;border:1px solid #C7D2FE;color:#1E3A8A');
-  h+='</div><div style="text-align:center;font-size:12px;color:#64748B;margin:0 0 4px">Digits you can still use</div><div style="display:flex;gap:6px;justify-content:center;margin:0 0 14px">';
+  // single line always: font size shrinks (in em units) so the whole equation fits the width
+  const items=[]; e.parts.forEach(p=>{ if(p.t==='b') items.push(['?','background:#FEF3C7;border:2px dashed #D97706;color:#92400E',1.7]); else if(p.t==='f') items.push([p.v,'background:#FFEDD5;border:1px solid #FDBA74;color:#9A3412',1.7]); else items.push([p.v,'color:#334155',0.9]); });
+  items.push(['=','color:#334155',0.9]); const rs=String(e.rhs); items.push([rs,'background:#EEF2FF;border:1px solid #C7D2FE;color:#1E3A8A',Math.max(1.7,0.6*rs.length+0.9)]);
+  const gap=0.25; const tot=items.reduce((a,x)=>a+x[2]+gap,0);
+  const chip=(x)=>`<span style="display:inline-block;box-sizing:border-box;width:${x[2]}em;text-align:center;padding:0.4em 0;border-radius:0.5em;font-weight:800;${x[1]}">${esc(x[0])}</span>`;
+  let h=`<div style="container-type:inline-size;margin:0 0 12px"><div class="board" style="display:flex;flex-wrap:nowrap;gap:${gap}em;justify-content:center;align-items:center;white-space:nowrap;font-size:min(19px,calc(100cqw / ${tot.toFixed(2)}))">`;
+  h+=items.map(chip).join('');
+  h+='</div></div><div style="text-align:center;font-size:12px;color:#64748B;margin:0 0 4px">Digits you can still use</div><div style="display:flex;gap:6px;justify-content:center;margin:0 0 14px">';
   for(let d=1;d<=9;d++){ const u=e.used.includes(d); h+=`<span style="width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;font-weight:700;${u?'background:#E5E7EB;color:#9CA3AF;text-decoration:line-through':'background:#DCFCE7;color:#166534;border:1px solid #86EFAC'}">${d}</span>`; }
   return h+'</div>';
 }
