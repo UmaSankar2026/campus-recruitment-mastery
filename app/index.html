@@ -435,9 +435,22 @@ function qBody(q){
   return (b.rules?`<div class="rules"><b>Rules:</b> ${esc(b.rules)}</div>`:'')+`<div class="q">${esc(b.text||'')}</div>`
    +(b.chips?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">${b.chips.map(c=>`<span style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:10px;padding:6px 12px;font-weight:700;color:#1E3A8A">${esc(c)}</span>`).join('')}</div>`:'')
    +(b.coins&&b.coins<=30?`<div class="board">${coinSVG(b.coins)}</div>`:'')
-   +(b.eq?eqHTML(b.eq):'')+(b.gap?gapHTML(b.gap):'')+(b.series?seriesHTML(b.series):'')+(b.grid?gridHTML(b.grid):'')+(b.lamps?lampSVG(b.lamps):'')+(b.dice?diceSVG(b.dice.views):'');
+   +(b.eq?eqHTML(b.eq):'')+(b.gap?gapHTML(b.gap):'')+(b.swc?swcHTML(b.swc):'')+(b.series?seriesHTML(b.series):'')+(b.grid?gridHTML(b.grid):'')+(b.lamps?lampSVG(b.lamps):'')+(b.dice?diceSVG(b.dice.views):'');
 }
 const GSH={C:['#22C55E','<circle cx="50" cy="50" r="36"/>'],S:['#A78BFA','<polygon points="50,8 61,38 93,38 67,57 77,89 50,70 23,89 33,57 7,38 39,38"/>'],T:['#FB923C','<polygon points="50,10 92,86 8,86"/>'],X:['#60A5FA','<path d="M20 20L80 80M80 20L20 80" stroke="#60A5FA" stroke-width="16" stroke-linecap="round" fill="none"/>'],Q:['#EF4444','<rect x="16" y="16" width="68" height="68" rx="6"/>']};
+const SWT={C:['#DBEAFE','#2563EB','<circle cx="50" cy="50" r="36"/>'],S:['#FEF3C7','#D97706','<polygon points="50,8 61,38 93,38 67,57 77,89 50,70 23,89 33,57 7,38 39,38"/>'],T:['#FEE2E2','#B91C1C','<polygon points="50,9 93,87 7,87"/>'],Q:['#E0E7FF','#312E81','<rect x="16" y="16" width="68" height="68" rx="6"/>'],D:['#DCFCE7','#15803D','<polygon points="50,6 92,50 50,94 8,50"/>']};
+function swcHTML(w){
+  const sz=w.n>4?46:52; let h='<div class="board" style="text-align:center">';
+  w.rows.forEach((r,i)=>{
+    const hidden=/^\?+$/.test(r[1]);
+    h+=`<div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#64748B;margin:${i?6:0}px 0 4px">${esc(String(r[0]).toUpperCase())}</div><div style="display:flex;gap:6px;justify-content:center">`;
+    [...r[1]].forEach(ch=>{ if(hidden||ch==='?') h+=`<div style="width:${sz}px;height:${sz}px;border-radius:9px;border:2px dashed #3B82F6;background:#DBEAFE;color:#1D4ED8;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center">?</div>`;
+      else { const t=SWT[ch]; h+=`<div style="width:${sz}px;height:${sz}px;border-radius:9px;background:${t[0]};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 100 100" width="${sz-14}" height="${sz-14}" fill="${t[1]}">${t[2]}</svg></div>`; } });
+    h+='</div>';
+    if(i<w.rows.length-1){ h+=`<div style="margin:6px 0 0;font-size:12.5px;font-weight:700;color:#1D4ED8">&#9660; ${esc(w.arrows[i]||'')} &#9660;</div>`; }
+  });
+  return h+'</div>';
+}
 function gapHTML(g){
   const n=g.n, sz=n>4?52:58;
   let h=`<div class="board"><table style="border-collapse:separate;border-spacing:5px;margin:0 auto">`;
