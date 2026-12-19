@@ -435,10 +435,21 @@ function qBody(q){
   return (b.rules?`<div class="rules"><b>Rules:</b> ${esc(b.rules)}</div>`:'')+`<div class="q">${esc(b.text||'')}</div>`
    +(b.chips?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">${b.chips.map(c=>`<span style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:10px;padding:6px 12px;font-weight:700;color:#1E3A8A">${esc(c)}</span>`).join('')}</div>`:'')
    +(b.coins&&b.coins<=30?`<div class="board">${coinSVG(b.coins)}</div>`:'')
-   +(b.eq?eqHTML(b.eq):'')+(b.gap?gapHTML(b.gap):'')+(b.swc?swcHTML(b.swc):'')+(b.series?seriesHTML(b.series):'')+(b.grid?gridHTML(b.grid):'')+(b.lamps?lampSVG(b.lamps):'')+(b.dice?diceSVG(b.dice.views):'');
+   +(b.eq?eqHTML(b.eq):'')+(b.gap?gapHTML(b.gap):'')+(b.swc?swcHTML(b.swc):'')+(b.mc2?mc2HTML(b.mc2):'')+(b.series?seriesHTML(b.series):'')+(b.grid?gridHTML(b.grid):'')+(b.lamps?lampSVG(b.lamps):'')+(b.dice?diceSVG(b.dice.views):'');
 }
 const GSH={C:['#22C55E','<circle cx="50" cy="50" r="36"/>'],S:['#A78BFA','<polygon points="50,8 61,38 93,38 67,57 77,89 50,70 23,89 33,57 7,38 39,38"/>'],T:['#FB923C','<polygon points="50,10 92,86 8,86"/>'],X:['#60A5FA','<path d="M20 20L80 80M80 20L20 80" stroke="#60A5FA" stroke-width="16" stroke-linecap="round" fill="none"/>'],Q:['#EF4444','<rect x="16" y="16" width="68" height="68" rx="6"/>']};
 const SWT={C:['#DBEAFE','#2563EB','<circle cx="50" cy="50" r="36"/>'],S:['#FEF3C7','#D97706','<polygon points="50,8 61,38 93,38 67,57 77,89 50,70 23,89 33,57 7,38 39,38"/>'],T:['#FEE2E2','#B91C1C','<polygon points="50,9 93,87 7,87"/>'],Q:['#E0E7FF','#312E81','<rect x="16" y="16" width="68" height="68" rx="6"/>'],D:['#DCFCE7','#15803D','<polygon points="50,6 92,50 50,94 8,50"/>']};
+const MCC={Red:'#E5483A',Blue:'#3B82F6',Green:'#22A34A',Purple:'#8B5CF6',Amber:'#B7791F',Teal:'#14A89A'};
+function mc2HTML(m){
+  const cs=Math.floor(Math.min(46,(Math.min(window.innerWidth,520)-70)/m.cols)), W=cs*m.cols, H=cs*m.rows;
+  let h=`<div class="board" style="text-align:center"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:100%;background:#F4F1EC;border-radius:10px">`;
+  for(let r=0;r<m.rows;r++)for(let c=0;c<m.cols;c++) h+=`<rect x="${c*cs+1}" y="${r*cs+1}" width="${cs-2}" height="${cs-2}" rx="5" fill="#ECE7DF"/>`;
+  m.walls.forEach(w=>{ h+=`<rect x="${w[1]*cs+1}" y="${w[0]*cs+1}" width="${cs-2}" height="${cs-2}" rx="5" fill="#6B7280"/>`; });
+  h+=`<circle cx="${m.target[1]*cs+cs/2}" cy="${m.target[0]*cs+cs/2}" r="${cs*0.3}" fill="#111827"/>`;
+  m.blocks.forEach(b=>{ h+=`<rect x="${b.c*cs+3}" y="${b.r*cs+3}" width="${b.w*cs-6}" height="${b.h*cs-6}" rx="8" fill="${MCC[b.col]||'#888'}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>`; });
+  h+=`<circle cx="${m.ball[1]*cs+cs/2}" cy="${m.ball[0]*cs+cs/2}" r="${cs*0.3}" fill="#F97316" stroke="#fff" stroke-width="2"/>`;
+  return h+'</svg></div>';
+}
 function swcHTML(w){
   const sz=w.n>4?46:52; let h='<div class="board" style="text-align:center">';
   w.rows.forEach((r,i)=>{
