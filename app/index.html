@@ -435,7 +435,20 @@ function qBody(q){
   return (b.rules?`<div class="rules"><b>Rules:</b> ${esc(b.rules)}</div>`:'')+`<div class="q">${esc(b.text||'')}</div>`
    +(b.chips?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">${b.chips.map(c=>`<span style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:10px;padding:6px 12px;font-weight:700;color:#1E3A8A">${esc(c)}</span>`).join('')}</div>`:'')
    +(b.coins&&b.coins<=30?`<div class="board">${coinSVG(b.coins)}</div>`:'')
-   +(b.eq?eqHTML(b.eq):'')+(b.series?seriesHTML(b.series):'')+(b.grid?gridHTML(b.grid):'')+(b.lamps?lampSVG(b.lamps):'')+(b.dice?diceSVG(b.dice.views):'');
+   +(b.eq?eqHTML(b.eq):'')+(b.gap?gapHTML(b.gap):'')+(b.series?seriesHTML(b.series):'')+(b.grid?gridHTML(b.grid):'')+(b.lamps?lampSVG(b.lamps):'')+(b.dice?diceSVG(b.dice.views):'');
+}
+const GSH={C:['#22C55E','<circle cx="50" cy="50" r="36"/>'],S:['#A78BFA','<polygon points="50,8 61,38 93,38 67,57 77,89 50,70 23,89 33,57 7,38 39,38"/>'],T:['#FB923C','<polygon points="50,10 92,86 8,86"/>'],X:['#60A5FA','<path d="M20 20L80 80M80 20L20 80" stroke="#60A5FA" stroke-width="16" stroke-linecap="round" fill="none"/>'],Q:['#EF4444','<rect x="16" y="16" width="68" height="68" rx="6"/>']};
+function gapHTML(g){
+  const n=g.n, sz=n>4?52:58;
+  let h=`<div class="board"><table style="border-collapse:separate;border-spacing:5px;margin:0 auto">`;
+  g.rows.forEach(row=>{ h+='<tr>'; [...row].forEach(ch=>{
+    let inner='', bg='#F4F1EC';
+    if(ch==='?'){ bg='#DBEAFE'; inner='<span style="font-weight:900;font-size:22px;color:#1D4ED8">?</span>'; }
+    else if(ch==='_'){ bg='#CBD5E1'; inner=''; }
+    else { const c=GSH[ch]; inner=`<svg viewBox="0 0 100 100" width="${sz-14}" height="${sz-14}" fill="${c[0]}">${c[1]}</svg>`; }
+    h+=`<td style="width:${sz}px;height:${sz}px;text-align:center;vertical-align:middle;background:${bg};border-radius:8px;${ch==='?'?'border:2px solid #3B82F6':''}">${inner}</td>`; });
+    h+='</tr>'; });
+  return h+'</table></div>';
 }
 function eqHTML(e){
   const chip=(t,st)=>`<span style="display:inline-block;min-width:34px;text-align:center;padding:8px 6px;border-radius:10px;font-weight:800;font-size:19px;${st}">${esc(t)}</span>`;
@@ -517,44 +530,4 @@ function solSteps(sol){
   if(!sol||!sol.path) return '';
   const st=sol.path.map(m=>`<li>${m[0]==='ball'?'Ball moves':'Block slides'} ${DN[m[1].join(',')]} to row ${m[2][0]+1}, column ${m[2][1]+1}.</li>`).join('');
   const trap=sol.d_fixed===-1?`<div style="margin-top:6px"><b>Note:</b> the ball cannot reach the target unless the block is moved.</div>`:sol.d_fixed>sol.answer?`<div style="margin-top:6px"><b>Trap:</b> if the block is never moved, the ball needs ${sol.d_fixed} steps.</div>`:'';
-  return `<ol>${st}</ol>${trap}`;
-}
-function result(){
-  const r=S.res, pc=Math.round(r.pct);
-  const msg=pc>=75?'Excellent. This score is at the badge level (75%+).':pc>=50?'Good. This clears the 50% needed to complete a level. Retry to reach 75%.':'Keep practising. Read the solutions below and retry the set.';
-  const rev=(r.review||[]).map(x=>{ const q=S.qs.find(z=>z.q_no===x.q_no); const ok=x.chosen===x.answer;
-    return `<div class="expl" style="margin-top:10px"><b>Q${x.q_no}: ${ok?'Correct':(x.chosen==null?'Not answered':'Not quite')}</b> &middot; answer <b>${esc(x.answer)}</b>${ok?'':' (you chose '+esc(x.chosen==null?'-':x.chosen)+')'}${S.game==='motion'&&q?'<div class="board" style="max-width:260px;margin:8px auto">'+gridSVG(q.body)+'</div>':''}${solSteps(x.solution)}</div>`; }).join('');
-  return `<div class="wrap"><section class="blk" style="text-align:center"><h2>Set complete</h2><div class="big">${r.correct}/${r.total}</div><p class="sub">${pc}% &middot; time ${Math.floor(r.secs/60)}:${String(r.secs%60).padStart(2,'0')}</p>
-   ${(r.new_badges&&r.new_badges.length)?`<div class="card" style="text-align:left;border-color:#EAB308;margin-bottom:10px"><b>New badge${r.new_badges.length>1?'s':''} earned!</b><br>${r.new_badges.map(badgeName).join(', ')}</div>`:''}<div class="card" style="text-align:left">${msg}${r.correct===r.total?'<br><b>Perfect score!</b>':''}</div>
-   <div class="row" style="justify-content:center;margin:14px 0"><button class="btn dark" onclick="startSet(S.game,S.setNo)">Retry set</button><button class="btn line" onclick="openLevel(S.lvl)">Back to sets</button></div>
-   <div style="text-align:left"><h3 style="font-size:16px;margin:8px 0">Solutions</h3>${rev}</div></section></div>`;
-}
-function badgeName(id){ const [k,l]=id.split('_'); const n=(BKINDS.find(b=>b[0]===k)||[0,k])[1]; const lv=(LEVELS.find(x=>x.id===l)||{name:l}).name; return lv+' '+n; }
-function loading(){ return `<div class="wrap"><section class="blk" style="text-align:center"><p class="sub">Loading...</p></section></div>`; }
-
-const VIEWS={landing,register,login,otp,dash,level,play,result,cert,verify:verifyView,terms,privacy,loading};
-function render(){
-  if(['dash','level','play','result','cert'].includes(S.view)&&!S.session){ S.view='login'; }
-  $('#app').innerHTML=VIEWS[S.view]();
-  nav();
-}
-
-const PREVIEW=/preview/.test(location.search+location.hash);
-async function loadGames(){
-  try{ const {data,error}=await sb.from('games').select('id,name,position,active').order('position');
-    if(!error&&data&&data.length){ const l=data.filter(g=>g.active||PREVIEW).map(g=>[g.id,g.name]); if(l.length) GAMES_UI=l; } }catch(e){}
-}
-(async function init(){
-  if(!window.supabase){ $('#app').innerHTML='<div class="wrap"><section class="blk"><p class="sub">Could not load. Please check your internet connection and refresh.</p></section></div>'; return; }
-  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-  await loadGames();
-  const vq=new URLSearchParams(location.search).get('verify');
-  if(vq){ S.view='verify'; render(); const r=await sb.rpc('verify_certificate',{p_serial:vq}); S.ver=(r.data)||{valid:false}; render(); return; }
-  const {data}=await sb.auth.getSession();
-  S.session=data&&data.session;
-  if(S.session){ if(await claimDevice()) await goDash(); } else render();
-})();
-
-</script>
-</body>
-</html>
+  return
