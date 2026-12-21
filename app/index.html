@@ -508,6 +508,7 @@ function gridHTML(g){
   return h+'</table></div>';
 }
 function lampSVG(rows){
+  if(rows.length>1&&rows[0].length===1) rows=[rows.map(r=>r[0])];
   const R=rows.length, C=rows[0].length, d=C>8?30:40, W=C*d+16, H=R*d+16;
   let s=`<div class="board"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Lamps">`;
   rows.forEach((row,i)=>row.forEach((v,j)=>{ const x=8+j*d+d/2, y=8+i*d+d/2;
