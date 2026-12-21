@@ -169,16 +169,16 @@ const GAMES=[['Motion Challenge 1','Sliding blocks, minimum steps'],['Motion Cha
 function landing(){
   return `
   <div class="hero"><div class="wrap">
-    <div class="chips"><span class="chip">14,000 paid questions</span><span class="chip">20 games</span><span class="chip">5 levels</span><span class="chip">Bronze is free (all 20 games)</span></div>
+    <div class="chips"><span class="chip">14,000 paid questions</span><span class="chip">14 puzzle games + 6 bonus arcade games</span><span class="chip">5 levels</span><span class="chip">Bronze is free (all 20 games)</span></div>
     <h1>Gamified <em>Arithmetic</em></h1>
     <p>Practise the game-based aptitude rounds used in campus hiring. Every puzzle is checked by a solver, so the answer and the solution steps are always right.</p>
     <div class="row"><button class="btn pri" onclick="go('register')">Start free: Bronze</button><button class="btn sec" onclick="document.getElementById('lv').scrollIntoView({behavior:'smooth'})">See the levels</button></div>
   </div></div>
   <div class="wrap">
-  <section class="blk"><h2>20 games</h2><p class="sub">14 puzzle games and 6 arcade games. All 20 are live in Bronze.</p>
+  <section class="blk"><h2>14 puzzle games + 6 bonus arcade games</h2><p class="sub">14 puzzle games and 6 bonus arcade games. All 20 are live in Bronze.</p>
     <div class="grid2 w4">${GAMES.map(g=>`<div class="game"><b>${g[0]}</b><small>${g[1]}</small><div style="margin-top:8px"><span class="tag ${g[2]?'live':'soon'}">${g[2]?'Live':'Soon'}</span></div></div>`).join('')}</div>
   </section>
-  <section class="blk" id="lv"><h2>5 levels, one ladder</h2><p class="sub">Bronze (free): all 20 games, 3 sets each. Silver to Diamond: 20 games, 10 sets each in every level. The 14 puzzle games have 25 questions per set (3,500 questions per level, 14,000 in total), and the 6 arcade games have timed rounds.</p>
+  <section class="blk" id="lv"><h2>5 levels, one ladder</h2><p class="sub">Bronze (free): all 20 games, 3 sets each. Silver to Diamond: 10 sets per game in every level. The 14 puzzle games have 25 questions per set (3,500 questions per level, 14,000 in total), and the 6 bonus arcade games have timed rounds.</p>
     <div class="ladder">${LEVELS.map((l,i)=>`<div class="lv"><div class="dot" style="background:${l.c}">${i+1}</div><div style="flex:1"><b>${l.name}</b> <span class="tag ${l.free?'free':'paid'}">${l.free?'Free':'Paid'}</span><div style="font-size:13px;color:var(--mut)">${l.desc}</div></div></div>`).join('')}</div>
   </section>
   <section class="blk"><h2>How it works</h2><p class="sub">&nbsp;</p>
@@ -195,7 +195,7 @@ function landing(){
       <tr><td>90% and above</td><td><b>A</b></td></tr><tr><td>80% to 89.99%</td><td><b>B</b></td></tr><tr><td>70% to 79.99%</td><td><b>C</b></td></tr><tr><td>60% to 69.99%</td><td><b>D</b></td></tr><tr><td>50% to 59.99%</td><td><b>E</b></td></tr></table>
       <p class="sub" style="margin:10px 0 0">Overall average = the average of your five level averages (each level counts equally). One certificate per student, with a verification QR code.</p></div>
   </section>
-  <section class="blk"><div class="card" style="text-align:center"><h2>Silver to Diamond</h2><p class="sub">One payment of &#8377;99 unlocks all four paid levels, with 14,000 questions plus arcade rounds.</p><div class="big">&#8377;99</div><p class="sub" style="margin:4px 0 0">One-time payment. No monthly fees.</p><div style="margin-top:12px"><button class="btn dark" onclick="go('register')">Start free: Bronze</button></div></div></section>
+  <section class="blk"><div class="card" style="text-align:center"><h2>Silver to Diamond</h2><p class="sub">One payment of &#8377;99 unlocks all four paid levels, with 14,000 questions, plus 6 bonus arcade games.</p><div class="big">&#8377;99</div><p class="sub" style="margin:4px 0 0">One-time payment. No monthly fees.</p><div style="margin-top:12px"><button class="btn dark" onclick="go('register')">Start free: Bronze</button></div></div></section>
   </div>`;
 }
 
