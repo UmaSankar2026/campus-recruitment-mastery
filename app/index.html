@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B1B3A">
 <title>Gamified Arithmetic — Campus Recruitment Mastery</title>
-<meta name="description" content="Gamified Arithmetic: Game-based aptitude practice for campus hiring: 10 games, 5 levels, badges and a graded certificate. By Campus Recruitment Mastery.">
+<meta name="description" content="Gamified Arithmetic: Game-based aptitude practice for campus hiring: 20 games, 5 levels, badges and a graded certificate. By Campus Recruitment Mastery.">
 <style>
 :root{--navy:#0B1B3A;--navy2:#13294F;--amber:#F59E0B;--teal:#14B8A6;--ink:#0F172A;--mut:#64748B;--line:#E2E8F0;--bg:#F6F8FC;--ok:#16A34A;--bad:#DC2626;
 --bronze:#CD7F32;--silver:#94A3B8;--gold:#EAB308;--plat:#818CF8;--diam:#38BDF8}
@@ -157,35 +157,35 @@ function nav(){
 }
 const LEVELS_UI={bronze:'#CD7F32',silver:'#94A3B8',gold:'#EAB308',platinum:'#818CF8',diamond:'#38BDF8'};
 const LEVELS=[
- {id:'bronze',name:'Bronze',c:'#CD7F32',free:true,desc:'A taste of the full course. Set 1 basic, Set 2 medium, Set 3 hard. One movable block.'},
- {id:'silver',name:'Silver',c:'#94A3B8',desc:'Two blocks. You must clear the way first (6\u20139 steps).'},
- {id:'gold',name:'Gold',c:'#EAB308',desc:'Three blocks, squares and rectangles. Real test level (8\u201311 steps).'},
- {id:'platinum',name:'Platinum',c:'#818CF8',desc:'Four blocks and traps. Wrong first moves cost steps (11\u201314).'},
- {id:'diamond',name:'Diamond',c:'#38BDF8',desc:'Five blocks, several traps. For toppers (14\u201318 steps).'}
+ {id:'bronze',name:'Bronze',c:'#CD7F32',free:true,desc:'A taste of the full course in every game. Set 1 basic, Set 2 medium, Set 3 hard.'},
+ {id:'silver',name:'Silver',c:'#94A3B8',desc:'Warm-up level. Multi-step puzzles with a few traps.'},
+ {id:'gold',name:'Gold',c:'#EAB308',desc:'The real test level. Bigger puzzles and deeper reasoning.'},
+ {id:'platinum',name:'Platinum',c:'#818CF8',desc:'Hard. Long chains of steps where one slip changes the answer.'},
+ {id:'diamond',name:'Diamond',c:'#38BDF8',desc:'For toppers. The longest, trickiest puzzles in every game.'}
 ];
-const GAMES=[['Motion Challenge 1','Sliding blocks, minimum steps',true],['Water Jug','Minimum pours to measure',true],['Balance & Weighing','Minimum weighings',true],['Number Grid','Fill the grid by the rules',true],['Pattern Builder','Complete the sequence',true],['Path & Cost','Cheapest route',true],['Logic Switches','Minimum toggles',true],['Order & Memory','Follow the operations',true],['Cryptarithm','Letters stand for digits',true],['Dice & Cube','Faces, rotations, colours',true]];
+const GAMES=[['Motion Challenge 1','Sliding blocks, minimum steps'],['Motion Challenge 2','Slide blocks, then reach the target'],['Water Jug','Minimum pours to measure'],['Balance & Weighing','Minimum weighings'],['Number Grid','Fill the grid by the rules'],['Pattern Builder','Complete the sequence'],['Path & Cost','Cheapest route'],['Logic Switches','Minimum toggles'],['Order & Memory','Follow the operations'],['Cryptarithm','Letters stand for digits'],['Dice & Cube','Faces, rotations, colours'],['Digit Challenge','Fill the blanks with unique digits'],['GAP Challenge','Find the missing shape in the grid'],['Switch Challenge','Find the operator that rearranges the row'],['Bubble Math: Perfect Cubes','Arcade: pop only the perfect cubes'],['Bubble Math: Perfect Squares','Arcade: pop only the perfect squares'],['Bubble Math: Even Numbers','Arcade: pop only the even answers'],['Bubble Math: Odd Numbers','Arcade: pop only the odd answers'],['Bubble Math: Target Match','Arcade: pop the bubble equal to the target'],['Position Memory','Arcade: remember which circles glowed']].map(g=>[g[0],g[1],true]);
 
 /* ---------- LANDING ---------- */
 function landing(){
   return `
   <div class="hero"><div class="wrap">
-    <div class="chips"><span class="chip">10,000 paid puzzles</span><span class="chip">10 games</span><span class="chip">5 levels</span><span class="chip">Bronze is free (300 puzzles)</span></div>
+    <div class="chips"><span class="chip">14,000 paid questions</span><span class="chip">20 games</span><span class="chip">5 levels</span><span class="chip">Bronze is free (all 20 games)</span></div>
     <h1>Gamified <em>Arithmetic</em></h1>
     <p>Practise the game-based aptitude rounds used in campus hiring. Every puzzle is checked by a solver, so the answer and the solution steps are always right.</p>
     <div class="row"><button class="btn pri" onclick="go('register')">Start free: Bronze</button><button class="btn sec" onclick="document.getElementById('lv').scrollIntoView({behavior:'smooth'})">See the levels</button></div>
   </div></div>
   <div class="wrap">
-  <section class="blk"><h2>10 games</h2><p class="sub">All 10 games are live in Bronze.</p>
+  <section class="blk"><h2>20 games</h2><p class="sub">14 puzzle games and 6 arcade games. All 20 are live in Bronze.</p>
     <div class="grid2 w4">${GAMES.map(g=>`<div class="game"><b>${g[0]}</b><small>${g[1]}</small><div style="margin-top:8px"><span class="tag ${g[2]?'live':'soon'}">${g[2]?'Live':'Soon'}</span></div></div>`).join('')}</div>
   </section>
-  <section class="blk" id="lv"><h2>5 levels, one ladder</h2><p class="sub">Bronze (free): 10 games &times; 3 sets &times; 10 = 300 questions. Silver to Diamond: 10 games &times; 10 sets &times; 25 = 2,500 questions per level, 10,000 in total.</p>
+  <section class="blk" id="lv"><h2>5 levels, one ladder</h2><p class="sub">Bronze (free): all 20 games, 3 sets each. Silver to Diamond: 20 games, 10 sets each in every level. The 14 puzzle games have 25 questions per set (3,500 questions per level, 14,000 in total), and the 6 arcade games have timed rounds.</p>
     <div class="ladder">${LEVELS.map((l,i)=>`<div class="lv"><div class="dot" style="background:${l.c}">${i+1}</div><div style="flex:1"><b>${l.name}</b> <span class="tag ${l.free?'free':'paid'}">${l.free?'Free':'Paid'}</span><div style="font-size:13px;color:var(--mut)">${l.desc}</div></div></div>`).join('')}</div>
   </section>
   <section class="blk"><h2>How it works</h2><p class="sub">&nbsp;</p>
     <ol class="steps" style="padding:0;margin:0">
       <li><b>Register free</b> with your mobile number and start Bronze.</li>
       <li><b>Unlock Silver to Diamond</b> with one payment. Levels open one by one.</li>
-      <li><b>Finish a level</b> (all sets: 30 in Bronze, 100 in each paid level; average 50% or more) to open the next.</li>
+      <li><b>Finish a level</b> (all sets: 60 in Bronze, 200 in each paid level; average 50% or more) to open the next.</li>
       <li><b>Score 75% or more</b> on a level to earn its badge. Finish all five levels to get your graded certificate.</li>
     </ol>
   </section>
@@ -195,7 +195,7 @@ function landing(){
       <tr><td>90% and above</td><td><b>A</b></td></tr><tr><td>80% to 89.99%</td><td><b>B</b></td></tr><tr><td>70% to 79.99%</td><td><b>C</b></td></tr><tr><td>60% to 69.99%</td><td><b>D</b></td></tr><tr><td>50% to 59.99%</td><td><b>E</b></td></tr></table>
       <p class="sub" style="margin:10px 0 0">Overall average = the average of your five level averages (each level counts equally). One certificate per student, with a verification QR code.</p></div>
   </section>
-  <section class="blk"><div class="card" style="text-align:center"><h2>Silver to Diamond</h2><p class="sub">One payment of &#8377;99 unlocks all four paid levels, with 10,000 questions.</p><div class="big">&#8377;99</div><p class="sub" style="margin:4px 0 0">One-time payment. No monthly fees.</p><div style="margin-top:12px"><button class="btn dark" onclick="go('register')">Start free: Bronze</button></div></div></section>
+  <section class="blk"><div class="card" style="text-align:center"><h2>Silver to Diamond</h2><p class="sub">One payment of &#8377;99 unlocks all four paid levels, with 14,000 questions plus arcade rounds.</p><div class="big">&#8377;99</div><p class="sub" style="margin:4px 0 0">One-time payment. No monthly fees.</p><div style="margin-top:12px"><button class="btn dark" onclick="go('register')">Start free: Bronze</button></div></div></section>
   </div>`;
 }
 
