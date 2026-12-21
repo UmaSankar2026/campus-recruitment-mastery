@@ -143,7 +143,7 @@ const SUPABASE_URL='https://rvrgssghqvsbfazqkvuv.supabase.co';
 const SUPABASE_KEY='sb_publishable_BXhw6JHE2N35Qn5wweWHfw_SbzouBrr';
 let sb=null;
 let GAMES_UI=[
- ['motion','Motion Challenge'],['jug','Water Jug'],['balance','Balance & Weighing'],['grid','Number Grid'],['pattern','Pattern Builder'],
+ ['motion','Motion Challenge 1'],['jug','Water Jug'],['balance','Balance & Weighing'],['grid','Number Grid'],['pattern','Pattern Builder'],
  ['path','Path & Cost'],['switch','Logic Switches'],['order','Order & Memory'],['crypt','Cryptarithm'],['dice','Dice & Cube']];
 const SETS_PER=l=>l==='bronze'?3:10;
 const S={session:null,profile:null,progress:[],view:'landing',lvl:'bronze',game:'motion',setNo:1,qs:[],ans:{},qi:0,t0:0,res:null,best:{},pending:null,msg:'',busy:false,tick:null};
@@ -163,7 +163,7 @@ const LEVELS=[
  {id:'platinum',name:'Platinum',c:'#818CF8',desc:'Four blocks and traps. Wrong first moves cost steps (11\u201314).'},
  {id:'diamond',name:'Diamond',c:'#38BDF8',desc:'Five blocks, several traps. For toppers (14\u201318 steps).'}
 ];
-const GAMES=[['Motion Challenge','Sliding blocks, minimum steps',true],['Water Jug','Minimum pours to measure',true],['Balance & Weighing','Minimum weighings',true],['Number Grid','Fill the grid by the rules',true],['Pattern Builder','Complete the sequence',true],['Path & Cost','Cheapest route',true],['Logic Switches','Minimum toggles',true],['Order & Memory','Follow the operations',true],['Cryptarithm','Letters stand for digits',true],['Dice & Cube','Faces, rotations, colours',true]];
+const GAMES=[['Motion Challenge 1','Sliding blocks, minimum steps',true],['Water Jug','Minimum pours to measure',true],['Balance & Weighing','Minimum weighings',true],['Number Grid','Fill the grid by the rules',true],['Pattern Builder','Complete the sequence',true],['Path & Cost','Cheapest route',true],['Logic Switches','Minimum toggles',true],['Order & Memory','Follow the operations',true],['Cryptarithm','Letters stand for digits',true],['Dice & Cube','Faces, rotations, colours',true]];
 
 /* ---------- LANDING ---------- */
 function landing(){
