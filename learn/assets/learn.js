@@ -9,6 +9,22 @@ function jug(cap,fill,max,label){var W=64,H=Math.max(40,cap/max*150),pad=26,w=W,
 document.querySelectorAll('.jugs[data-caps]').forEach(function(el){
  var caps=el.dataset.caps.split(',').map(Number),st=el.dataset.state.split(',').map(Number),m=Math.max.apply(null,caps);
  el.innerHTML=caps.map(function(c,i){return jug(c,st[i],m,c+' L jug')}).join('');});
+
+/* shuffle options when the correct one is listed first (keeps lettered options A-D unchanged) */
+document.querySelectorAll('.q').forEach(function(q){
+ var box=q.querySelector('.opts'); if(!box) return;
+ var bs=[].slice.call(box.querySelectorAll('button')); if(bs.length<2) return;
+ var ans=q.dataset.answer;
+ if(bs.every(function(b){return /^[A-E1-5]$/.test(b.dataset.v)})) return;
+ if(bs[0].dataset.v!==ans) return;
+ var str=(q.textContent||'')+ans,h=2166136261;
+ for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+ function rnd(){h^=h<<13;h>>>=0;h^=h>>>17;h^=h<<5;h>>>=0;return h/4294967296;}
+ var a=bs.slice();
+ for(var j=a.length-1;j>0;j--){var k=Math.floor(rnd()*(j+1));var t=a[j];a[j]=a[k];a[k]=t;}
+ a.forEach(function(b){box.appendChild(b);});
+});
+
 document.querySelectorAll('.q').forEach(function(q){
  var ans=q.dataset.answer,sol=q.querySelector('.sol');
  q.querySelectorAll('.opts button').forEach(function(b){b.addEventListener('click',function(){
