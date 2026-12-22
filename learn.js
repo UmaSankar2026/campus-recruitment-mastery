@@ -1,9 +1,9 @@
 /* brand header + favicon */
 (function(){try{
- if(!document.querySelector('link[rel~="icon"]')){var l=document.createElement('link');l.rel='icon';l.type='image/svg+xml';l.href='/favicon.svg';document.head.appendChild(l);var a=document.createElement('link');a.rel='apple-touch-icon';a.href='/assets/apple-touch-icon.png';document.head.appendChild(a);}
+ if(!document.querySelector('link[rel~="icon"]')){var l=document.createElement('link');l.rel='icon';l.type='image/svg+xml';l.href='/favicon.svg';document.head.appendChild(l);var a=document.createElement('link');a.rel='apple-touch-icon';a.href='/apple-touch-icon.png';document.head.appendChild(a);}
  document.querySelectorAll('a.brand').forEach(function(b){
   b.style.cssText='display:inline-flex;align-items:center;gap:10px;text-decoration:none;letter-spacing:0';
-  b.innerHTML='<img src="/assets/logo-mark.svg" alt="" width="34" height="34" style="display:block;border-radius:9px"><span style="display:flex;flex-direction:column;line-height:1.15"><span style="font-size:17px;font-weight:800;color:#fff;letter-spacing:-.2px">Campus Recruitment <span style="color:#FBBF24">Mastery</span></span><span style="font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#BBDEFB">Free Learning Material</span></span>';
+  b.innerHTML='<img src="/logo-mark.svg" alt="" width="34" height="34" style="display:block;border-radius:9px"><span style="display:flex;flex-direction:column;line-height:1.15"><span style="font-size:17px;font-weight:800;color:#fff;letter-spacing:-.2px">Campus Recruitment <span style="color:#FBBF24">Mastery</span></span><span style="font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#BBDEFB">Free Learning Material</span></span>';
   b.setAttribute('aria-label','Campus Recruitment Mastery home');});
 }catch(e){}})();
 (function(){
