@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock Tests — Campus Recruitment Mastery</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#0B1B3A;--amber:#F59E0B;--ink:#0F172A;--mut:#64748B;--line:#E2E8F0;--bg:#F6F8FC;--ok:#16A34A;--bad:#DC2626}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5}
+button{font:inherit;cursor:pointer}.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:10}header .wrap{display:flex;justify-content:space-between;align-items:center;padding:10px 16px}
+header b{font-size:16px}header small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#9FB3D9}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:14px;background:var(--navy);color:#fff}.btn.am{background:var(--amber);color:#1F1300}.btn.ln{background:#fff;border:1.5px solid var(--navy);color:var(--navy)}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+h1{font-size:24px;margin:22px 0 4px}h2{font-size:19px;margin:0 0 4px}.sub{color:var(--mut);font-size:14px;margin:0 0 12px}
+.tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px}.free{background:#DCFCE7;color:#166534}.prem{background:#FEF3C7;color:#92400E}.soon{background:#E2E8F0;color:#475569}
+.boxes{display:grid;gap:14px}@media(min-width:760px){.boxes{grid-template-columns:1fr 1fr;align-items:start}}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.trow:last-child{border:0}
+.trow b{display:block;font-size:15px}.trow small{color:var(--mut)}
+details.fold{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:#fff}details.fold summary{padding:12px 14px;cursor:pointer;font-weight:600;display:flex;justify-content:space-between;list-style:none}
+details.fold .in{padding:0 14px 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.lk{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--mut);background:#F8FAFC}
+input{width:100%;padding:11px;border:1.5px solid var(--line);border-radius:10px;font:inherit;margin:6px 0}
+.timer{position:sticky;top:48px;z-index:9;background:#fff;border-bottom:1px solid var(--line);padding:8px 0}.timer .wrap{display:flex;justify-content:space-between;align-items:center}
+.timer .t{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}.timer .t.low{color:var(--bad)}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}.opt.sel{border-color:var(--navy);background:#EEF3FF}
+.opt.ok{border-color:var(--ok);background:#F0FDF4}.opt.no{border-color:var(--bad);background:#FEF2F2}
+.pal{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.pal button{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--line);background:#fff;font-size:13px}.pal .a{background:#DBEAFE;border-color:#93C5FD}.pal .cur{outline:2px solid var(--amber)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+.msg{color:var(--bad);font-size:13px;min-height:18px}.hide{display:none}
+</style></head><body>
+<header><div class="wrap"><div><b>Campus Recruitment Mastery</b><small>Mock Tests</small></div><div id="who"></div></div></header>
+<div class="wrap" id="app"></div>
+<script>
+const sb=supabase.createClient('https://rvrgssghqvsbfazqkvuv.supabase.co','sb_publishable_BXhw6JHE2N35Qn5wweWHfw_SbzouBrr');
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let U=null,TESTS=[],STAT={},RUN=null,pend=null;
+const SUBJ=['Programming Concepts','Pseudocode','Network Security and Cloud','Application of MS Office','Computer Fundamentals','Behavioral Test'];
+
+async function init(){
+  const {data}=await sb.auth.getSession();U=data.session?.user||null;
+  if(!U){return loginView();}
+  const p=await sb.from('profiles').select('full_name').maybeSingle();
+  $('#who').innerHTML=`<small style="color:#fff;font-size:12px;letter-spacing:0;text-transform:none">${esc(p.data?.full_name||U.email)} · <a href="#" id="lo" style="color:#FBBF24">Logout</a></small>`;
+  $('#lo').onclick=async e=>{e.preventDefault();await sb.auth.signOut();location.reload()};
+  await listView();
+}
+/* ---------- login ---------- */
+function loginView(){
+  app.innerHTML=`<h1>Mock Tests</h1><p class="sub">Login with your email to take tests. Your name appears on the rank list.</p>
+  <div class="card"><div id="s1"><input id="em" type="email" placeholder="Email">
+  <div id="nm" class="hide"><input id="name" placeholder="Full name (shown on the rank list)"></div>
+  <label style="font-size:13px"><input type="checkbox" id="newu" style="width:auto"> I'm new here</label>
+  <div class="msg" id="m1"></div><button class="btn am" id="send">Send OTP</button></div>
+  <div id="s2" class="hide"><input id="otp" inputmode="numeric" placeholder="Enter OTP from email"><div class="msg" id="m2"></div><button class="btn am" id="ver">Verify & continue</button></div></div>`;
+  $('#newu').onchange=e=>$('#nm').classList.toggle('hide',!e.target.checked);
+  $('#send').onclick=async()=>{const em=$('#em').value.trim(),nu=$('#newu').checked,name=$('#name').value.trim();
+    if(!em)return $('#m1').textContent='Enter email';if(nu&&name.length<3)return $('#m1').textContent='Enter your full name';
+    const {error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:nu,data:nu?{full_name:name}:undefined}});
+    if(error)return $('#m1').textContent=nu?error.message:'No account found. Tick "I\'m new here" to register.';
+    pend=em;$('#s1').classList.add('hide');$('#s2').classList.remove('hide')};
+  $('#ver').onclick=async()=>{const {error}=await sb.auth.verifyOtp({email:pend,token:$('#otp').value.trim(),type:'email'});
+    if(error)return $('#m2').textContent='Wrong or expired OTP';init()};
+}
+/* ---------- list ---------- */
+async function listView(){
+  const [t,s]=await Promise.all([sb.from('mt_tests').select('*').order('id'),sb.rpc('mt_status')]);
+  TESTS=t.data||[];STAT={};(s.data||[]).forEach(x=>STAT[x.test_id]=x);
+  const free=TESTS.filter(x=>x.is_free),prem=TESTS.filter(x=>!x.is_free);
+  const act=x=>{const st=STAT[x.id];
+    if(!st)return `<button class="btn am" onclick="start('${x.id}')">Start</button>`;
+    if(st.state==='in_progress')return `<button class="btn" onclick="start('${x.id}')">Resume</button>`;
+    if(st.state==='expired')return `<button class="btn ln" onclick="start('${x.id}')">Finish</button>`;
+    return `<button class="btn ln" onclick="result('${x.id}')">Result · Rank ${st.rank}</button>`};
+  app.innerHTML=`<h1>Mock Tests</h1><p class="sub">Every student gets a different random paper. No question repeats for you. One attempt per test. Wrong answer = −¼ mark. Ranks are test-wise and update as others attempt.</p>
+  <div class="boxes">
+  <div class="card"><h2>Free Tests <span class="tag free">Free</span></h2><p class="sub">One free test in every subject.</p>
+   ${free.map(x=>`<div class="trow"><div><b>${esc(x.subject)}</b><small>${x.num_questions} questions · ${x.duration_min} min</small></div>${act(x)}</div>`).join('')}</div>
+  <div class="card"><h2>Premium Tests <span class="tag soon">Coming soon</span></h2><p class="sub">25 more tests in every subject. Launching soon.</p>
+   ${SUBJ.map(sj=>{const l=prem.filter(x=>x.subject===sj);return `<details class="fold"><summary><span>📁 ${esc(sj)}</span><span class="tag prem">${l.length} tests</span></summary><div class="in">${l.map(x=>`<div class="lk">🔒 Test ${x.test_no}</div>`).join('')}</div></details>`}).join('')}</div>
+  </div>`;
+}
+/* ---------- test runner ---------- */
+async function start(id){
+  const {data,error}=await sb.rpc('mt_start',{p_test:id});
+  if(error){alert(/time over/.test(error.message)?'Time is over. Your attempt was submitted.':error.message);return listView()}
+  const t=TESTS.find(x=>x.id===id);
+  RUN={id,t,attempt:data.attempt,qs:data.questions,ans:data.draft||{},i:0,ends:new Date(data.ends_at).getTime(),off:0};
+  render();RUN.tick=setInterval(tick,500);tick();
+}
+function tick(){const left=Math.max(0,Math.round((RUN.ends-Date.now())/1000));
+  const m=String(Math.floor(left/60)).padStart(2,'0'),s=String(left%60).padStart(2,'0'),el=$('#tm');
+  if(el){el.textContent=m+':'+s;el.classList.toggle('low',left<=120)}
+  if(left<=0){clearInterval(RUN.tick);submit(true)}}
+function render(){const q=RUN.qs[RUN.i],n=RUN.qs.length;
+  app.innerHTML=`<div class="timer"><div class="wrap"><div><b>${esc(RUN.t.subject)}</b> <small style="color:var(--mut)">${Object.keys(RUN.ans).length}/${n} answered</small></div><div class="t" id="tm">--:--</div></div></div>
+  <div class="card"><small style="color:var(--mut)">Question ${RUN.i+1} of ${n}</small><p style="font-size:17px;margin:8px 0;white-space:pre-wrap">${esc(q.question)}</p>
+  ${q.options.map((o,k)=>{const L='ABCDE'[k];return `<button class="opt ${RUN.ans[q.id]===L?'sel':''}" onclick="pick('${q.id}','${L}')"><b>${L}.</b> ${esc(o)}</button>`}).join('')}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ln" onclick="nav(-1)" ${RUN.i?'':'disabled'}>Prev</button><button class="btn ln" onclick="clr('${q.id}')">Clear</button><button class="btn" onclick="nav(1)" ${RUN.i<n-1?'':'disabled'}>Next</button><span style="flex:1"></span><button class="btn am" onclick="if(confirm('Submit the test now?'))submit(false)">Submit</button></div></div>
+  <div class="card"><div class="pal">${RUN.qs.map((x,k)=>`<button class="${RUN.ans[x.id]?'a':''} ${k===RUN.i?'cur':''}" onclick="go(${k})">${k+1}</button>`).join('')}</div></div>`;tick()}
+let sv;function save(){clearTimeout(sv);sv=setTimeout(()=>sb.rpc('mt_save',{p_attempt:RUN.attempt,p_answers:RUN.ans}),600)}
+function pick(id,L){RUN.ans[id]=L;save();render()}function clr(id){delete RUN.ans[id];save();render()}
+function nav(d){RUN.i+=d;render();scrollTo(0,0)}function go(k){RUN.i=k;render();scrollTo(0,0)}
+async function submit(auto){clearInterval(RUN.tick);app.innerHTML='<div class="card">Submitting…</div>';
+  const {data,error}=await sb.rpc('mt_submit',{p_attempt:RUN.attempt,p_answers:RUN.ans});
+  if(error){alert(error.message);return listView()}showResult(data,RUN.t,auto)}
+/* ---------- result ---------- */
+async function result(id){const t=TESTS.find(x=>x.id===id);const {data:a}=await sb.from('mt_attempts').select('*').eq('test_id',id).maybeSingle();
+  const rk=await sb.rpc('mt_my_rank',{p_test:id});showResult({score:a.score,correct:a.correct,wrong:a.wrong,skipped:a.skipped,rank:rk.data,review:null},t)}
+async function showResult(d,t,auto){const lb=await sb.rpc('mt_leaderboard',{p_test:t.id,p_limit:50});
+  app.innerHTML=`<h1>${esc(t.subject)} — Result</h1>${auto?'<p class="sub">Time was over, answers were submitted automatically.</p>':''}
+  <div class="card"><h2>Score ${d.score} / ${t.num_questions}</h2><p>✅ ${d.correct} correct · ❌ ${d.wrong} wrong · ⏭ ${d.skipped} skipped</p><p style="font-size:18px"><b>Your rank: ${d.rank}</b>${d.total?` of ${d.total}`:''} <small style="color:var(--mut)">(live — changes as more students attempt)</small></p></div>
+  <div class="card"><h2>Rank list</h2><table><tr><th>Rank</th><th>Name</th><th>Score</th></tr>${(lb.data||[]).map(r=>`<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td>${r.score}</td></tr>`).join('')}</table></div>
+  ${d.review?`<div class="card"><h2>Review</h2>${d.review.map((q,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${i+1}. ${esc(q.question)}</b>${q.options.map((o,k)=>{const L='ABCDE'[k];return `<div class="opt ${L===q.answer?'ok':(L===q.yours?'no':'')}" style="margin:4px 0;padding:8px">${L}. ${esc(o)}${L===q.yours?' ← your answer':''}</div>`}).join('')}${q.explanation?`<small style="color:var(--mut)">${esc(q.explanation)}</small>`:''}</div>`).join('')}</div>`:''}
+  <button class="btn" onclick="listView()">Back to tests</button>`;scrollTo(0,0)}
+init();
+</script></body></html>
