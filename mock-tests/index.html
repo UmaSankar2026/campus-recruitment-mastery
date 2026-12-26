@@ -91,8 +91,9 @@ function loginView(){
 }
 /* ---------- list ---------- */
 async function loadTests(){
-  const [t,s]=await Promise.all([sb.from('mt_tests').select('*').order('id'),sb.rpc('mt_status')]);
-  TESTS=t.data||[];STAT={};(s.data||[]).forEach(x=>STAT[x.test_id]=x);
+  const getAll=async()=>{let all=[],from=0;for(;;){const {data,error}=await sb.from('mt_tests').select('*').order('id').range(from,from+999);if(error||!data||!data.length)break;all=all.concat(data);if(data.length<1000)break;from+=1000}return all};
+  const [tt_,s]=await Promise.all([getAll(),sb.rpc('mt_status')]);
+  TESTS=tt_||[];STAT={};(s.data||[]).forEach(x=>STAT[x.test_id]=x);
 }
 async function listView(){
   await loadTests();
@@ -198,4 +199,3 @@ async function showResult(d,t,auto){const lb=await sb.rpc('mt_leaderboard',{p_te
   <button class="btn" onclick="backFree()">Back to tests</button>`;scrollTo(0,0)}
 init();
 </script></body></html>
-
