@@ -46,6 +46,7 @@ pre.code{background:#0F172A;color:#E2E8F0;border-radius:10px;padding:14px;overfl
 .pill{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:6px 14px}
 .pill.av{background:#C8E6C9;color:#2E7D32}.pill.cs{background:#FFE9B8;color:#8A5A00}.pill.dn{background:#DBEAFE;color:#1E40AF}.pill.ip{background:#FDE68A;color:#92400E}
 .fc.soon{border-left-color:#F59E0B;cursor:pointer}
+.tbs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.tb{border:1px solid #BFD8C6;background:#EAF6EE;color:#14532D;border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}.tb:hover{background:#D7EEDF}.tb.dn{background:#DBEAFE;border-color:#BCD3F7;color:#1E40AF}.tb.ip{background:#FDE68A;border-color:#F3D26B;color:#92400E}
 .bgs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.bg{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}.bg.on{background:#0f172a;color:#fff;border-color:#0f172a}.bg small{font-weight:600;opacity:.7}
 .fgrid{display:grid;gap:14px;margin:14px 0}@media(min-width:700px){.fgrid{grid-template-columns:1fr 1fr}}
 </style></head><body>
@@ -99,7 +100,7 @@ async function listView(){
   await loadTests();
   app.innerHTML=`<h1>Mock Tests</h1><p class="sub">Every student gets a different random paper. No question repeats for you. One attempt per test. Wrong answer = −¼ mark. Ranks are test-wise and update as others attempt.</p>
   <div class="fgrid">
-   <div class="fc" onclick="freeView()"><h3>Free Tests</h3><p>${TESTS.filter(x=>x.is_free).length} tests, one in every subject. Start practising right now.</p><span class="pill av">Available</span></div>
+   <div class="fc" onclick="freeView()"><h3>Free Tests</h3><p>${TESTS.filter(x=>x.is_free&&['Quantitative Aptitude','Reasoning','Verbal'].includes(x.subject)).length} tests, one in every subject. Start practising right now.</p><span class="pill av">Available</span></div>
    <div class="fc soon" onclick="premView()"><h3>Premium Tests</h3><p>Over 1,500 more tests: full mock tests and every topic, for just ₹99, with test-wise ranking.</p><span class="pill cs">Coming soon</span></div>
    <div class="fc" onclick="tcsView()"><h3>TCS Prime Model Questions</h3><p>${PROBS.length} coding practice problems with sample cases and solutions.</p><span class="pill av">Free</span></div>
   </div>`;
@@ -145,16 +146,19 @@ function freeView(){
   const sel=window.FSEL&&BG.includes(window.FSEL)?window.FSEL:BG[0];
   const mine=x=>x.subject===sel;
   const full=free.filter(x=>!x.topics&&mine(x)),topic=free.filter(x=>x.topics&&mine(x));
-  const other=free.filter(x=>!x.topics&&!BG.slice(0,3).includes(x.subject));
   const cnt=sj=>free.filter(x=>x.subject===sj).length;
   const badges=`<div class="bgs">${BG.map(sj=>`<button class="bg${sj===sel?' on':''}" onclick="FSEL='${sj}';freeView()">${sj}${cnt(sj)?'':' <small>soon</small>'}</button>`).join('')}</div>`;
+  const chip=x=>{const st=STAT[x.id];let cls='tb',tag='',go=`start('${x.id}')`;
+    if(st&&!['in_progress','expired'].includes(st.state)){cls='tb dn';tag=` · Rank ${st.rank}`;go=`result('${x.id}')`}
+    else if(st){cls='tb ip';tag=st.state==='expired'?' · Finish':' · Resume'}
+    return `<button class="${cls}" onclick="${go}">${esc(x.topics?x.title:'Full Mock Test')}${tag}</button>`};
   let body;
   if(!cnt(sel)) body=`<div class="fc soon" style="cursor:default"><h3>${sel==='Technical'?'Technical (all technical concepts)':'Behavioral'}</h3><p>Tests for this section are being prepared. Coming soon!</p><span class="pill cs">Coming soon</span></div>`;
-  else body=`<h2>Full Mock Test</h2><div class="fgrid">${full.map(card).join('')}</div>
-   <h2>Topic Tests (${topic.length})</h2><div class="fgrid">${topic.map(card).join('')}</div>`;
+  else body=`<h2>Full Mock Test</h2><div class="tbs">${full.map(chip).join('')}</div>
+   <h2>Topic Tests (${topic.length})</h2><div class="tbs">${topic.map(chip).join('')}</div>
+   <p class="sub" style="margin-top:14px">Each test: Full Mock 25 questions · 30 minutes; Topic test 20 questions · 24 minutes. Negative marking ¼. One attempt per test.</p>`;
   app.innerHTML=`<p style="margin:16px 0 0"><a href="#" onclick="listView();return false">← Mock Tests</a></p><h1>Free Tests</h1><p class="sub">One free full mock test in every subject, and one free test in every topic. One attempt per test.</p>
-  ${badges}${body}
-  ${other.length?`<h2>TCS Pattern Tests</h2><div class="fgrid">${other.map(card).join('')}</div>`:''}`;
+  ${badges}${body}`;
 }
 function premView(){
   app.innerHTML=`<p style="margin:16px 0 0"><a href="#" onclick="listView();return false">← Mock Tests</a></p><h1>Premium Tests</h1>
