@@ -100,7 +100,7 @@ async function listView(){
   await loadTests();
   app.innerHTML=`<h1>Mock Tests</h1><p class="sub">Every student gets a different random paper. No question repeats for you. One attempt per test. Wrong answer = −¼ mark. Ranks are test-wise and update as others attempt.</p>
   <div class="fgrid">
-   <div class="fc" onclick="freeView()"><h3>Free Tests</h3><p>${TESTS.filter(x=>x.is_free&&['Quantitative Aptitude','Reasoning','Verbal'].includes(x.subject)).length} tests, one in every subject. Start practising right now.</p><span class="pill av">Available</span></div>
+   <div class="fc" onclick="freeView()"><h3>Free Tests</h3><p>${TESTS.filter(x=>x.is_free).length} tests, one in every subject. Start practising right now.</p><span class="pill av">Available</span></div>
    <div class="fc soon" onclick="premView()"><h3>Premium Tests</h3><p>Over 1,500 more tests: full mock tests and every topic, for just ₹99, with test-wise ranking.</p><span class="pill cs">Coming soon</span></div>
    <div class="fc" onclick="tcsView()"><h3>TCS Prime Model Questions</h3><p>${PROBS.length} coding practice problems with sample cases and solutions.</p><span class="pill av">Free</span></div>
   </div>`;
@@ -142,21 +142,24 @@ function freeView(){
     else if(st.state==='expired'){pill='<span class="pill ip">Time over · Finish</span>';go=`start('${x.id}')`}
     else{pill=`<span class="pill dn">Completed · Rank ${st.rank}</span>`;go=`result('${x.id}')`}
     return `<div class="fc" onclick="${go}"><h3>${esc(tt(x))}</h3><p>${x.topics?esc(x.subject)+' · ':''}${x.num_questions} questions · ${x.duration_min} minutes · Negative marking ¼</p>${pill}</div>`};
-  const BG=['Quantitative Aptitude','Reasoning','Verbal','Technical','Behavioral'];
-  const sel=window.FSEL&&BG.includes(window.FSEL)?window.FSEL:BG[0];
-  const mine=x=>x.subject===sel;
-  const full=free.filter(x=>!x.topics&&mine(x)),topic=free.filter(x=>x.topics&&mine(x));
-  const cnt=sj=>free.filter(x=>x.subject===sj).length;
+  const GR={'Quantitative Aptitude':['Quantitative Aptitude'],'Reasoning':['Reasoning'],'Verbal':['Verbal'],
+    'Technical':['Programming Concepts','Pseudocode','Network Security and Cloud','Application of MS Office','Computer Fundamentals'],
+    'Behavioral':['Behavioral Test']};
+  const BG=Object.keys(GR);
+  const sel=window.FSEL&&GR[window.FSEL]?window.FSEL:BG[0];
+  const mine=x=>GR[sel].includes(x.subject);
+  const full=free.filter(x=>!x.topics&&mine(x)).sort((p,q)=>GR[sel].indexOf(p.subject)-GR[sel].indexOf(q.subject)),topic=free.filter(x=>x.topics&&mine(x));
+  const cnt=sj=>free.filter(x=>GR[sj].includes(x.subject)).length;
   const badges=`<div class="bgs">${BG.map(sj=>`<button class="bg${sj===sel?' on':''}" onclick="FSEL='${sj}';freeView()">${sj}${cnt(sj)?'':' <small>soon</small>'}</button>`).join('')}</div>`;
   const chip=x=>{const st=STAT[x.id];let cls='tb',tag='',go=`start('${x.id}')`;
     if(st&&!['in_progress','expired'].includes(st.state)){cls='tb dn';tag=` · Rank ${st.rank}`;go=`result('${x.id}')`}
     else if(st){cls='tb ip';tag=st.state==='expired'?' · Finish':' · Resume'}
-    return `<button class="${cls}" onclick="${go}">${esc(x.topics?x.title:'Full Mock Test')}${tag}</button>`};
+    return `<button class="${cls}" title="${x.num_questions} questions · ${x.duration_min} minutes" onclick="${go}">${esc(x.topics?x.title:(GR[sel].length>1||sel==='Behavioral'?x.subject:'Full Mock Test'))}${tag}</button>`};
+  const note=`<p class="sub" style="margin-top:14px">${full.length?full.map(x=>x.num_questions+' questions · '+x.duration_min+' minutes').filter((v,i,a)=>a.indexOf(v)===i).join(' / '):''}${topic.length?' · Topic tests: 20 questions · 24 minutes':''} · ${full.concat(topic).every(x=>Number(x.negative_marking)===0)?'No negative marking':'Negative marking ¼'} · One attempt per test.</p>`;
   let body;
-  if(!cnt(sel)) body=`<div class="fc soon" style="cursor:default"><h3>${sel==='Technical'?'Technical (all technical concepts)':'Behavioral'}</h3><p>Tests for this section are being prepared. Coming soon!</p><span class="pill cs">Coming soon</span></div>`;
-  else body=`<h2>Full Mock Test</h2><div class="tbs">${full.map(chip).join('')}</div>
-   <h2>Topic Tests (${topic.length})</h2><div class="tbs">${topic.map(chip).join('')}</div>
-   <p class="sub" style="margin-top:14px">Each test: Full Mock 25 questions · 30 minutes; Topic test 20 questions · 24 minutes. Negative marking ¼. One attempt per test.</p>`;
+  if(!cnt(sel)) body=`<div class="fc soon" style="cursor:default"><h3>${sel}</h3><p>Tests for this section are being prepared. Coming soon!</p><span class="pill cs">Coming soon</span></div>`;
+  else body=`<h2>${GR[sel].length>1||sel==='Behavioral'?'Free Tests':'Full Mock Test'}</h2><div class="tbs">${full.map(chip).join('')}</div>
+   ${topic.length?`<h2>Topic Tests (${topic.length})</h2><div class="tbs">${topic.map(chip).join('')}</div>`:''}${note}`;
   app.innerHTML=`<p style="margin:16px 0 0"><a href="#" onclick="listView();return false">← Mock Tests</a></p><h1>Free Tests</h1><p class="sub">One free full mock test in every subject, and one free test in every topic. One attempt per test.</p>
   ${badges}${body}`;
 }
