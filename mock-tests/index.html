@@ -158,12 +158,47 @@ function psyShow(sc,when){
   window.scrollTo(0,0);
 }
 /* ===== end Psychometric ===== */
+/* ===== Mock Tests payment (separate from Gamified Arithmetic) ===== */
+function mtPayView(){
+  app.innerHTML=`<p style="margin:16px 0 0"><a href="#" onclick="listView();return false">← Mock Tests</a></p><h1>Premium Tests</h1>
+  <div class="fc" style="cursor:default"><h3 style="font-size:28px;margin:0 0 6px">₹99</h3><p style="margin:0 0 10px">One payment. No subscription. Valid for 1 year from the date of payment.</p>
+  <ul style="margin:0 0 14px 18px;padding:0;font-size:14px"><li>Every premium test: subject-wise full mocks and topic tests</li><li>All company-specific tests for every listed company</li><li>A fresh random paper for every student, with test-wise ranking and section-wise scores</li><li>Free tests stay free, with or without payment</li></ul>
+  <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:14px"><input type="checkbox" id="mtpk" style="width:auto;margin:3px 0 0" onchange="document.getElementById('mtpay').disabled=!this.checked"><span>I understand that all payments are final and <b>non-refundable</b>, except for payment errors such as a double charge. See the <a href="/refund" target="_blank">Refund Policy</a>.</span></label>
+  <div id="mtpe" style="color:#B91C1C;margin-top:10px;font-size:14px"></div>
+  <button class="tb dn" id="mtpay" style="margin-top:10px;background:#1E3A8A;color:#fff;padding:12px 22px;font-size:15px" disabled onclick="mtStartPay()">Pay ₹99</button>
+  <p class="sub" style="margin:10px 0 0;font-size:12px">Secure payment by Razorpay: UPI, cards and netbanking. We never see or store your card or UPI details. Company test patterns are taken from public sources and candidate reports; they are practice tests, not official company tests.</p></div>`;
+}
+function mtLoadRzp(){return new Promise(res=>{if(window.Razorpay)return res(true);const s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=()=>res(true);s.onerror=()=>res(false);document.head.appendChild(s)})}
+async function mtStartPay(){
+  const e=document.getElementById('mtpe'),b=document.getElementById('mtpay');
+  if(!document.getElementById('mtpk').checked)return;
+  b.disabled=true;e.textContent='Starting payment...';
+  if(!await mtLoadRzp()){b.disabled=false;e.textContent='Could not load the payment window. Check your internet and try again.';return}
+  const {data,error}=await sb.functions.invoke('mt-create-order');
+  if(error||!data||data.error){b.disabled=false;e.textContent=(data&&data.error)||'Could not start the payment. Please try again.';return}
+  e.textContent='';
+  const rz=new Razorpay({key:data.key_id,amount:data.amount,currency:data.currency,order_id:data.order_id,name:'Campus Recruitment Mastery',description:'Premium Mock Tests, 1 year',
+    image:'https://campusrecruitmentmastery.com/apple-touch-icon.png',prefill:{email:data.email},theme:{color:'#0B1B3A'},
+    handler:function(r){mtConfirmPaid(r&&r.razorpay_payment_id)},modal:{ondismiss:function(){b.disabled=false}}});
+  rz.on('payment.failed',function(){e.textContent='The payment did not go through. You have not been charged, or the amount will be returned by your bank. Please try again.';b.disabled=false});
+  rz.open();
+}
+async function mtConfirmPaid(ref){
+  app.innerHTML='<h1>Payment received</h1><p class="sub">Unlocking your premium tests. This takes a few seconds...</p>';
+  for(let i=0;i<30;i++){
+    const r=await sb.rpc('mt_is_paid');
+    if(r.data===true){PAID=true;await loadTests();premView();alert('Payment received. All premium tests are unlocked. Thank you!');return}
+    await new Promise(x=>setTimeout(x,2000));
+  }
+  app.innerHTML=`<h1>Payment received</h1><p class="sub">We received your payment${ref?' (reference '+esc(ref)+')':''} and are unlocking your tests. Refresh this page in a minute. If the tests are still locked after 24 hours, email campusrecruitmentmastery@gmail.com with this reference.</p><p><a href="#" onclick="listView();return false">← Mock Tests</a></p>`;
+}
+/* ===== end Mock Tests payment ===== */
 async function listView(){
   await loadTests();
   app.innerHTML=`<h1>Mock Tests</h1><p class="sub">Every student gets a different random paper. No question repeats for you. One attempt per test. Wrong answer = −¼ mark. Ranks are test-wise and update as others attempt.</p>
   <div class="fgrid">
    <div class="fc" onclick="freeView()"><h3>Free Tests</h3><p>${TESTS.filter(x=>x.is_free).length} tests, one in every subject. Start practising right now.</p><span class="pill av">Available</span></div>
-   <div class="fc${PAID?'':' soon'}" onclick="premView()"><h3>Premium Tests</h3><p>Over 1,500 more tests: full mock tests and every topic, for just ₹99, with test-wise ranking.</p><span class="pill ${PAID?'av':'cs'}">${PAID?'Available':'Coming soon'}</span></div>
+   <div class="fc" onclick="premView()"><h3>Premium Tests</h3><p>Full mock tests, every topic and every company, for just ₹99 (one payment, valid for 1 year), with test-wise ranking.</p><span class="pill ${PAID?'av':'cs'}">${PAID?'Available':'₹99 · Unlock'}</span></div>
    <div class="fc" onclick="psyView()"><h3>Psychometric Test</h3><p>180 statements, six work-related traits and a personal report. Free, no timer, no rank.</p><span class="pill av">Free</span></div>
    <div class="fc" onclick="tcsView()"><h3>TCS Prime Model Questions</h3><p>${PROBS.length} coding practice problems with sample cases and solutions.</p><span class="pill av">Free</span></div>
   </div>`;
@@ -281,7 +316,7 @@ function premNav(){
   const subs=sj=>prem.filter(x=>GRP[sj].includes(x.subject));
   const full=sj=>subs(sj).filter(x=>!x.topics),topicT=sj=>subs(sj).filter(x=>x.topics);
   const head=t=>`<h1>${t}</h1>`;
-  if(!PAID){app.innerHTML=crumb('Mock Tests',null)+head('Premium Tests')+`<div class="fgrid">${C('Coming soon','Over 1,500 more tests (full mocks and every topic) are on the way, for just ₹99. Stay tuned!',cs,'',true)}</div>`;return}
+  if(!PAID){mtPayView();return}
   let h='';
   if(P.length===0){
     const n=prem.filter(x=>Object.keys(GRP).some(sj=>GRP[sj].includes(x.subject))).length;
@@ -302,7 +337,7 @@ function premNav(){
       const soon=(window.COMING||{})[c]||[];
       h=crumb('Company Specific Tests',['C'])+head(c)+`<p class="sub" style="margin-top:10px;font-size:13px;opacity:.85">Note: Company test patterns are taken from reliable public sources and candidate reports. Companies can change their pattern at any time, and these are not official company tests. If a company changes its pattern, these tests still work as practice tests for that company's aptitude and technical rounds.</p><div class="fgrid">`
        +kinds.map(k=>{const K=L.filter(x=>x.title.startsWith(k+' Test'));return C(k,`${K.length} tests · ${K[0].pattern||''} · ${K[0].num_questions} questions · ${K[0].duration_min} minutes`,av('Available'),go(['C',c,k]))}).join('')
-       +soon.filter(k=>!kinds.includes(k)).map(k=>C(k,'Tests are being prepared.',cs,'',true)).join('')+(c==='Cognizant'?C('Game-Based Assessment Practice','Cognizant\'s game-based round (Switch, Gap, Motion and Grid challenges) is practised in our Gamified Arithmetic course.',av('Open course'),"window.open('/app/?from=cognizant','_blank')"):'')+(c==='Cognizant'?C('Automata Fix Practice',`${AF.length} coding problems in the Cognizant Automata Fix style: find the bug in the program, fix it and check the explanation.`,av('Free'),'afView()'):'')+(c==='TCS'?C('Advanced Coding Practice',`${PROBS.length} coding problems in the TCS NQT Prime pattern, with sample cases and solutions. Practice only.`,av('Free'),'tcsView()'):'')+`</div>`;
+       +soon.filter(k=>!kinds.includes(k)).map(k=>C(k,'Tests are being prepared.',cs,'',true)).join('')+(c==='Cognizant'?C('Game-Based Assessment Practice','Cognizant\'s game-based round (Switch, Gap, Motion and Grid challenges) is practised in our separate Gamified Arithmetic course. The Bronze level is free to try; the higher levels are a separate course (₹99) and are not part of the mock tests payment.',av('Open course (Bronze free)'),"window.open('/app/?from=cognizant','_blank')"):'')+(c==='Cognizant'?C('Automata Fix Practice',`${AF.length} coding problems in the Cognizant Automata Fix style: find the bug in the program, fix it and check the explanation.`,av('Free'),'afView()'):'')+(c==='TCS'?C('Advanced Coding Practice',`${PROBS.length} coding problems in the TCS NQT Prime pattern, with sample cases and solutions. Practice only.`,av('Free'),'tcsView()'):'')+`</div>`;
     }else{
       const c=P[1],k=P[2],K=COMP.filter(x=>x.company===c&&x.title.startsWith(k+' Test')).sort((p,q)=>p.test_no-q.test_no);
       const chipC2=x=>{const st=STAT[x.id];let cls='tb',tag='',oc=`start('${x.id}')`;
