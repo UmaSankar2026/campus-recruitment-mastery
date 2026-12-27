@@ -291,7 +291,8 @@ function premNav(){
 }
 /* ---------- test runner ---------- */
 async function start(id){
-  const {data,error}=await sb.rpc('mt_start',{p_test:id});
+  if(window._st)return;window._st=1;
+  const {data,error}=await sb.rpc('mt_start',{p_test:id});window._st=0;
   if(error){alert(/time over/.test(error.message)?'Time is over. Your attempt was submitted.':error.message);return backFree()}
   const t=TESTS.find(x=>x.id===id);
   RUN={id,t,secs:data.sections||[],attempt:data.attempt,qs:data.questions,ans:data.draft||{},i:0,ends:new Date(data.ends_at).getTime(),off:0};
