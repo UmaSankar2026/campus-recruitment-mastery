@@ -100,12 +100,71 @@ async function loadTests(){
   try{const pr=await sb.rpc('mt_is_paid');PAID=pr.data===true}catch(e){PAID=false}
   TESTS=tt_||[];STAT={};(s.data||[]).forEach(x=>STAT[x.test_id]=x);
 }
+/* ===== Psychometric module (practice, no rank) ===== */
+const PSY_T={
+ 'Dependability':{d:'How reliable, organised and careful you are with work and commitments.',hi:'You plan ahead, keep your word and check details. Employers value this strongly in every role.',mid:'You are reasonably organised, with some room to be more consistent. A weekly plan and a checklist will help.',lo:'You may leave work late or miss details. Try fixed daily routines, deadlines set a day early and a final check before submitting.'},
+ 'Composure':{d:'How steadily you handle pressure, criticism and unexpected changes.',hi:'You stay calm and think clearly under pressure, which helps in interviews, group discussions and tight deadlines.',mid:'You handle most pressure well, but some situations may unsettle you. Mock interviews and timed practice will build confidence.',lo:'Pressure and criticism may affect you strongly. Regular timed practice, mock interviews and treating mistakes as feedback can build steadiness.'},
+ 'Learning Agility':{d:'How open you are to new ideas, tools and ways of working.',hi:'You enjoy learning and adapt quickly. This is a big advantage in fast-changing technical and business roles.',mid:'You are open to new things when needed. Deliberately learning one new skill each month will strengthen this.',lo:'You may prefer familiar methods. Companies look for people who adapt, so practise picking up a new tool or topic regularly.'},
+ 'Communication':{d:'How comfortable you are speaking up, meeting people and sharing ideas.',hi:'You are at ease with people and express yourself openly. Use this in group discussions and HR interviews.',mid:'You communicate well in familiar settings. Practise speaking in groups and with new people to grow further.',lo:'You may hold back in groups. Quiet people can be excellent, but interviews reward clear self-expression, so rehearse introductions and speak up in discussions.'},
+ 'Teamwork':{d:'How well you listen, cooperate and support the people you work with.',hi:'You are respectful, supportive and fair. Recruiters look for exactly this in team-based projects.',mid:'You work well with others most of the time. Active listening and giving credit openly will make you stronger.',lo:'You may prefer your own way of working. Practise listening fully, asking for opinions and sharing credit.'},
+ 'Achievement Drive':{d:'How strongly you set goals, take initiative and push for better results.',hi:'You set high goals and act without waiting to be told. Back it with a clear plan so the energy gets results.',mid:'You work steadily towards goals. Setting measurable targets and taking on one stretch task will raise your drive.',lo:'You may wait for direction or settle for enough. Write down a three-month goal with weekly steps and volunteer for one challenging task.'}};
+let PSY=null;
+async function psyView(){
+  const {data}=await sb.rpc('mt_psy_my');
+  app.innerHTML=`<p style="margin:16px 0 0"><a href="#" onclick="listView();return false">← Mock Tests</a></p><h1>Psychometric Test</h1><p class="sub">180 statements, about 20 to 25 minutes. Answer how you really are, not how you think a company wants you to be. There are no right or wrong answers, no timer and no rank. You get a report with six work-related traits.</p>
+  ${data?`<div class="fc" onclick="psyReport()"><h3>Your last report</h3><p>Taken on ${new Date(data.taken_at).toLocaleDateString('en-IN')} · ${data.attempts} attempt${data.attempts>1?'s':''}</p><span class="pill dn">View report</span></div>`:''}
+  <div class="fc" style="margin-top:12px" onclick="psyStart()"><h3>${data?'Take it again':'Start the test'}</h3><p>Free. Your latest result replaces the earlier one.</p><span class="pill av">${data?'Retake':'Available'}</span></div>
+  <p class="sub" style="margin-top:14px;font-size:13px;opacity:.85">This is a self-awareness and practice tool for campus placement tests. It is not a clinical or medical assessment, and real company personality tests use their own scales. Honest, consistent answers give the most useful report.</p>`;
+}
+async function psyStart(){
+  const {data,error}=await sb.rpc('mt_psy_items');
+  if(error||!data||!data.length){alert('Could not load the statements. '+(error?error.message:''));return}
+  let saved={};try{saved=JSON.parse(localStorage.getItem('psy_draft')||'{}')}catch(e){}
+  PSY={items:data,ans:saved,page:0,per:10};
+  const first=data.findIndex(x=>!saved[x.id]);PSY.page=first<0?0:Math.floor(first/PSY.per);
+  psyRender();
+}
+function psyRender(){
+  const P=PSY,lo=P.page*P.per,hi=Math.min(lo+P.per,P.items.length),pages=Math.ceil(P.items.length/P.per);
+  const done=P.items.filter(x=>P.ans[x.id]).length,L=['Strongly disagree','Disagree','Neutral','Agree','Strongly agree'];
+  const rows=P.items.slice(lo,hi).map((x,k)=>`<div class="qbox" style="margin:14px 0;padding:14px;border:1px solid #DDE3EE;border-radius:12px;background:#fff"><div style="font-weight:600;margin-bottom:8px">${lo+k+1}. ${esc(x.statement)}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${[1,2,3,4,5].map(v=>`<button class="tb${P.ans[x.id]===v?' dn':''}" style="${P.ans[x.id]===v?'background:#1E3A8A;color:#fff;border-color:#1E3A8A':''}" onclick="psyAns(${x.id},${v})">${v} · ${L[v-1]}</button>`).join('')}</div></div>`).join('');
+  app.innerHTML=`<h1>Psychometric Test</h1><p class="sub">Answered ${done} of ${P.items.length} · Page ${P.page+1} of ${pages}</p><div style="height:8px;background:#E5EAF3;border-radius:6px;overflow:hidden"><div style="height:8px;width:${Math.round(100*done/P.items.length)}%;background:#00796B"></div></div>${rows}
+  <div style="display:flex;gap:10px;margin:18px 0;flex-wrap:wrap"><button class="tb" onclick="psyGo(-1)" ${P.page===0?'disabled style="opacity:.4"':''}>← Previous</button>${P.page<pages-1?`<button class="tb dn" style="background:#1E3A8A;color:#fff" onclick="psyGo(1)">Next →</button>`:`<button class="tb dn" style="background:#00796B;color:#fff" onclick="psySubmit()">Submit and see report</button>`}<button class="tb" onclick="if(confirm('Leave the test? Your answers are saved on this device.'))psyView()">Exit</button></div>`;
+  window.scrollTo(0,0);
+}
+function psyAns(id,v){PSY.ans[id]=v;try{localStorage.setItem('psy_draft',JSON.stringify(PSY.ans))}catch(e){}psyRender()}
+function psyGo(d){const P=PSY,lo=P.page*P.per,hi=Math.min(lo+P.per,P.items.length);
+  if(d>0&&P.items.slice(lo,hi).some(x=>!P.ans[x.id])){alert('Please answer all statements on this page before moving on.');return}
+  P.page+=d;psyRender()}
+async function psySubmit(){const P=PSY,miss=P.items.filter(x=>!P.ans[x.id]);
+  if(miss.length){const k=P.items.indexOf(miss[0]);P.page=Math.floor(k/P.per);psyRender();alert(`${miss.length} statement${miss.length>1?'s are':' is'} still unanswered.`);return}
+  const {data,error}=await sb.rpc('mt_psy_submit',{p_answers:P.ans});
+  if(error){alert('Could not submit: '+error.message);return}
+  try{localStorage.removeItem('psy_draft')}catch(e){}
+  psyShow(data,new Date());
+}
+async function psyReport(){const {data}=await sb.rpc('mt_psy_my');if(!data){psyView();return}psyShow(data.scores,new Date(data.taken_at))}
+function psyShow(sc,when){
+  const band=v=>v>=65?['Strong','#14532D','hi']:v>=40?['Balanced','#92400E','mid']:['Developing','#9A3412','lo'];
+  const traits=Object.keys(PSY_T);
+  const rows=traits.map(t=>{const v=sc[t],b=band(v);return `<div style="margin:16px 0;padding:14px;border:1px solid #DDE3EE;border-radius:12px;background:#fff"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(t)}</b><b style="color:${b[1]}">${v}/100 · ${b[0]}</b></div><div style="height:10px;background:#E5EAF3;border-radius:6px;margin:8px 0;overflow:hidden"><div style="height:10px;width:${v}%;background:${b[1]}"></div></div><p class="sub" style="margin:4px 0"><i>${esc(PSY_T[t].d)}</i></p><p style="margin:6px 0 0">${esc(PSY_T[t][b[2]])}</p></div>`}).join('');
+  const sorted=[...traits].sort((a,b)=>sc[b]-sc[a]);
+  const ex=sc._extreme;
+  app.innerHTML=`<p style="margin:16px 0 0"><a href="#" onclick="psyView();return false">← Psychometric Test</a></p><h1>Your Psychometric Report</h1><p class="sub">Taken on ${when.toLocaleDateString('en-IN')}. Scores are 0 to 100 for each trait. Higher is not always better for every job; balanced profiles are common and healthy.</p>
+  <div class="fc" style="cursor:default"><h3>Summary</h3><p>Strongest traits: <b>${esc(sorted[0])}</b> and <b>${esc(sorted[1])}</b>. Best area to build next: <b>${esc(sorted[sorted.length-1])}</b>.</p></div>${rows}
+  ${ex>=60?`<p class="sub" style="color:#92400E">You chose the strongest options (1 or 5) for ${ex}% of the statements. Real tests often check this pattern, so try using the middle options more when they are honest.</p>`:''}
+  <p class="sub" style="font-size:13px;opacity:.85">This report is for practice and self-awareness only. It is not a clinical assessment, and it cannot predict how a company's own personality test will score you. Use it to prepare honest, specific examples for HR interviews.</p>
+  <div style="margin:14px 0"><button class="tb" onclick="psyView()">Back</button></div>`;
+  window.scrollTo(0,0);
+}
+/* ===== end Psychometric ===== */
 async function listView(){
   await loadTests();
   app.innerHTML=`<h1>Mock Tests</h1><p class="sub">Every student gets a different random paper. No question repeats for you. One attempt per test. Wrong answer = −¼ mark. Ranks are test-wise and update as others attempt.</p>
   <div class="fgrid">
    <div class="fc" onclick="freeView()"><h3>Free Tests</h3><p>${TESTS.filter(x=>x.is_free).length} tests, one in every subject. Start practising right now.</p><span class="pill av">Available</span></div>
    <div class="fc${PAID?'':' soon'}" onclick="premView()"><h3>Premium Tests</h3><p>Over 1,500 more tests: full mock tests and every topic, for just ₹99, with test-wise ranking.</p><span class="pill ${PAID?'av':'cs'}">${PAID?'Available':'Coming soon'}</span></div>
+   <div class="fc" onclick="psyView()"><h3>Psychometric Test</h3><p>180 statements, six work-related traits and a personal report. Free, no timer, no rank.</p><span class="pill av">Free</span></div>
    <div class="fc" onclick="tcsView()"><h3>TCS Prime Model Questions</h3><p>${PROBS.length} coding practice problems with sample cases and solutions.</p><span class="pill av">Free</span></div>
   </div>`;
 }
