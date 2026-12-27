@@ -177,7 +177,7 @@ function premNav(){
   const crumb=(label,path)=>`<p style="margin:16px 0 0"><a href="#" onclick="${path===null?'listView()':go(path)};return false">← ${label}</a></p>`;
   const C=(t,d,pill,oc,soon)=>`<div class="fc${soon?' soon':''}" ${oc?`onclick="${oc}"`:'style="cursor:default"'}><h3>${esc(t)}</h3><p>${d}</p>${pill}</div>`;
   const av=t=>`<span class="pill av">${t}</span>`,cs='<span class="pill cs">Coming soon</span>';
-  const prem=TESTS.filter(x=>!x.is_free&&!x.company),COMP=TESTS.filter(x=>x.company);
+  const prem=TESTS.filter(x=>!x.is_free&&!x.company),COMP=TESTS.filter(x=>x.company&&!x.is_free);
   const subs=sj=>prem.filter(x=>GRP[sj].includes(x.subject));
   const full=sj=>subs(sj).filter(x=>!x.topics),topicT=sj=>subs(sj).filter(x=>x.topics);
   const head=t=>`<h1>${t}</h1>`;
@@ -195,8 +195,8 @@ function premNav(){
       else if(st){cls='tb ip';tag=st.state==='expired'?' · Finish':' · Resume'}
       return `<button class="${cls}" onclick="${oc}">Test ${x.test_no}${tag}</button>`};
     if(P.length===1){
-      h=crumb('Premium Tests',[])+head('Company Specific Tests')+`<p class="sub">Pick a company. Each test follows its real pattern, section by section, with a single timer. Every company has 1 free test and 25 premium tests.</p><div class="fgrid">`
-       +cos.map(c=>{const L=COMP.filter(x=>x.company===c);return C(c,`${L.length} tests · ${L.filter(x=>x.is_free).length} free`,av('Available'),go(['C',c]))}).join('')+`</div>`;
+      h=crumb('Premium Tests',[])+head('Company Specific Tests')+`<p class="sub">Pick a company. Each test follows its real pattern, section by section, with a single timer. Free company tests are under Free Tests.</p><div class="fgrid">`
+       +cos.map(c=>{const L=COMP.filter(x=>x.company===c);return C(c,`${L.length} premium tests`,av('Available'),go(['C',c]))}).join('')+`</div>`;
     }else if(P.length===2){
       const c=P[1],L=COMP.filter(x=>x.company===c),kinds=[...new Set(L.map(x=>x.title.replace(/ Test \d+$/,'')))];
       const soon=(window.COMING||{})[c]||[];
@@ -205,10 +205,10 @@ function premNav(){
        +soon.filter(k=>!kinds.includes(k)).map(k=>C(k,'Tests are being prepared.',cs,'',true)).join('')+`</div>`;
     }else{
       const c=P[1],k=P[2],K=COMP.filter(x=>x.company===c&&x.title.startsWith(k+' Test')).sort((p,q)=>p.test_no-q.test_no);
-      const chipC2=x=>{const st=STAT[x.id];let cls='tb',tag=x.is_free?' · Free':'',oc=`start('${x.id}')`;
+      const chipC2=x=>{const st=STAT[x.id];let cls='tb',tag='',oc=`start('${x.id}')`;
         if(st&&!['in_progress','expired'].includes(st.state)){cls='tb dn';tag=` · Rank ${st.rank}`;oc=`result('${x.id}')`}
         else if(st){cls='tb ip';tag=st.state==='expired'?' · Finish':' · Resume'}
-        return `<button class="${cls}" onclick="${oc}">Test ${x.test_no}${tag}</button>`};
+        return `<button class="${cls}" onclick="${oc}">Test ${x.test_no-1}${tag}</button>`};
       h=crumb(c,['C',c])+head(c+' · '+k)+`<p class="sub">${esc(K[0].pattern||'')} · ${K[0].num_questions} questions · ${K[0].duration_min} minutes · Negative marking ¼ · One attempt per test.</p><div class="tbs">${K.map(chipC2).join('')}</div>`;
     }
   }else if(P.length===1){
