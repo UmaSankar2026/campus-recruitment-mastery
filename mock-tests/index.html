@@ -161,8 +161,20 @@ function freeView(){
     else if(st){cls='tb ip';tag=st.state==='expired'?' · Finish':' · Resume'}
     return `<button class="${cls}" title="${x.num_questions} questions · ${x.duration_min} minutes" onclick="${go}">${esc(x.company?x.company+' '+x.title:x.topics?x.title:(GR[sel].length>1||sel==='Behavioral'?x.subject:'Full Mock Test'))}${tag}</button>`};
   const note=`<p class="sub" style="margin-top:14px">${full.length?full.map(x=>x.num_questions+' questions · '+x.duration_min+' minutes').filter((v,i,a)=>a.indexOf(v)===i).join(' / '):''}${topic.length?' · Topic tests: 20 questions · 24 minutes':''} · ${full.concat(topic).every(x=>Number(x.negative_marking)===0)?'No negative marking':'Negative marking ¼'} · One attempt per test.</p>`;
+  const cos=[...new Set(free.filter(x=>x.company).map(x=>x.company))];
+  const fco=cos.includes(window.FCO)?window.FCO:cos[0];
+  const ccard=x=>{const st=STAT[x.id];let pill,go;
+    if(!st){pill='<span class="pill av">Available</span>';go=`start('${x.id}')`}
+    else if(st.state==='in_progress'){pill='<span class="pill ip">In progress · Resume</span>';go=`start('${x.id}')`}
+    else if(st.state==='expired'){pill='<span class="pill ip">Time over · Finish</span>';go=`start('${x.id}')`}
+    else{pill=`<span class="pill dn">Completed · Rank ${st.rank}</span>`;go=`result('${x.id}')`}
+    const nm=x.title.replace(/ Free Test$/,'');
+    return `<div class="fc" onclick="${go}"><h3>${esc(nm)}</h3><p>${esc(x.pattern||'')} · ${x.num_questions} questions · ${Number(x.negative_marking)===0?'No negative marking':'Negative marking ¼'}</p>${pill}</div>`};
   let body;
-  if(!cnt(sel)) body=`<div class="fc soon" style="cursor:default"><h3>${sel}</h3><p>Tests for this section are being prepared. Coming soon!</p><span class="pill cs">Coming soon</span></div>`;
+  if(sel==='Company Specific'&&cos.length) body=`<div class="bgs" style="margin-top:6px">${cos.map(c=>`<button class="bg${c===fco?' on':''}" onclick="FCO='${c}';freeView()">${esc(c)}</button>`).join('')}</div>
+   <h2>${esc(fco)} · Free Tests</h2><div class="fgrid">${free.filter(x=>x.company===fco).map(ccard).join('')}</div>
+   <p class="sub" style="margin-top:14px">Section-wise timers follow the real pattern. One attempt per test.</p>`;
+  else if(!cnt(sel)) body=`<div class="fc soon" style="cursor:default"><h3>${sel}</h3><p>Tests for this section are being prepared. Coming soon!</p><span class="pill cs">Coming soon</span></div>`;
   else body=`<h2>${GR[sel].length!==1||sel==='Behavioral'?'Free Tests':'Full Mock Test'}</h2><div class="tbs">${full.map(chip).join('')}</div>
    ${topic.length?`<h2>Topic Tests (${topic.length})</h2><div class="tbs">${topic.map(chip).join('')}</div>`:''}${note}`;
   app.innerHTML=`<p style="margin:16px 0 0"><a href="#" onclick="listView();return false">← Mock Tests</a></p><h1>Free Tests</h1><p class="sub">One free full mock test in every subject, one free test in every topic, and one free test for every company. One attempt per test.</p>
@@ -266,7 +278,7 @@ function tick(){const left=Math.max(0,Math.round((RUN.ends-Date.now())/1000));
   if(el){el.textContent=m+':'+s;el.classList.toggle('low',left<=120)}
   if(left<=0){const c=cs();if(c&&RUN.si<RUN.secs.length-1){if(!RUN.adv)advanceSec(true)}else{clearInterval(RUN.tick);submit(true)}}}
 function render(){const q=RUN.qs[RUN.i],n=RUN.qs.length;
-  app.innerHTML=`<div class="timer"><div class="wrap"><div><b>${esc(tt(RUN.t))}</b>${cs()?` <small style="color:var(--mut)">· Section ${RUN.si+1} of ${RUN.secs.length}</small>`:''} <small style="color:var(--mut)">${RUN.t.topics?esc(RUN.t.subject):''}</small> <small style="color:var(--mut)">${Object.keys(RUN.ans).length}/${n} answered</small></div><div class="t" id="tm">--:--</div></div></div>
+  app.innerHTML=`<div class="timer"><div class="wrap"><div><b>${esc(tt(RUN.t))}</b>${cs()?` <small style="color:var(--mut)">· Section ${RUN.si+1} of ${RUN.secs.length}: ${esc(RUN.secs[RUN.si].name)} (${RUN.secs[RUN.si].mins} min)</small>`:''} <small style="color:var(--mut)">${RUN.t.topics?esc(RUN.t.subject):''}</small> <small style="color:var(--mut)">${Object.keys(RUN.ans).length}/${n} answered</small></div><div class="t" id="tm">--:--</div></div></div>
   <div class="card">${(()=>{const S=(RUN.secs||[]).find(z=>RUN.i>=z.from&&RUN.i<=z.to);return S?`<span class="pill av" style="margin-right:8px">${esc(S.name)} · ${RUN.i-S.from+1}/${S.to-S.from+1}</span>`:''})()}<small style="color:var(--mut)">Question ${RUN.i+1} of ${n}</small><span class="qid">${esc(q.id)}</span><button class="rp" onclick="report('${q.id}')">Report error</button>${figTop(q)?figH(q.figure):''}<p style="font-size:17px;margin:8px 0;white-space:pre-wrap">${fmtQ(q.question)}</p>${figTop(q)?'':figH(q.figure)}
   ${q.options.map((o,k)=>{const L='ABCDE'[k];return `<button class="opt ${RUN.ans[q.id]===L?'sel':''}" onclick="pick('${q.id}','${L}')"><b>${L}.</b> ${optH(o)}</button>`}).join('')}
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ln" onclick="nav(-1)" ${RUN.i>(cs()?cs().from:0)?'':'disabled'}>Prev</button><button class="btn ln" onclick="clr('${q.id}')">Clear</button>${cs()&&RUN.i===cs().to&&RUN.si<RUN.secs.length-1?`<button class="btn am" onclick="advanceSec(false)">Finish Section</button>`:`<button class="btn" onclick="nav(1)" ${RUN.i<(cs()?cs().to:n-1)?'':'disabled'}>Next</button>`}<span style="flex:1"></span><button class="btn am" onclick="if(confirm('Submit the test now?'))submit(false)">Submit</button></div></div>
