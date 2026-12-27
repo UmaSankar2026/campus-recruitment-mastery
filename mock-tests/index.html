@@ -174,8 +174,10 @@ async function mtStartPay(){
   if(!document.getElementById('mtpk').checked)return;
   b.disabled=true;e.textContent='Starting payment...';
   if(!await mtLoadRzp()){b.disabled=false;e.textContent='Could not load the payment window. Check your internet and try again.';return}
-  const {data,error}=await sb.functions.invoke('mt-create-order');
-  if(error||!data||data.error){b.disabled=false;e.textContent=(data&&data.error)||'Could not start the payment. Please try again.';return}
+  const {data,error}=await sb.functions.invoke('swift-action');
+  if(error||!data||data.error){b.disabled=false;let m=(data&&data.error)||'';let st='';
+    if(!m&&error){try{const c=error.context;st=c&&c.status?' [code '+c.status+']':'';const t=c&&c.text?await c.text():'';try{m=(JSON.parse(t).error||JSON.parse(t).message||JSON.parse(t).msg)||t}catch(x){m=t}}catch(x){m=error.message||''}}
+    e.textContent=(m||'Could not start the payment. Please try again.')+st;return}
   e.textContent='';
   const rz=new Razorpay({key:data.key_id,amount:data.amount,currency:data.currency,order_id:data.order_id,name:'Campus Recruitment Mastery',description:'Premium Mock Tests, 1 year',
     image:'https://campusrecruitmentmastery.com/apple-touch-icon.png',prefill:{email:data.email},theme:{color:'#0B1B3A'},
