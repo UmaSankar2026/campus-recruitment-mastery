@@ -57,7 +57,7 @@ const sb=supabase.createClient('https://rvrgssghqvsbfazqkvuv.supabase.co','sb_pu
 const $=s=>document.querySelector(s),app=$('#app');
 /* rich content: figures and SVG options come from our own question bank */
 const pn=x=>x.test_no-1;
-const tt=x=>x.is_free?(x.topics?x.title:(x.title?x.subject+' — '+x.title:x.subject)):'Premium · '+(x.topics?x.title+' — Test '+pn(x):x.subject+' — '+(x.title?'Full Mock Test ':'Test ')+pn(x));
+const tt=x=>x.company?x.company+' — '+x.title:x.is_free?(x.topics?x.title:(x.title?x.subject+' — '+x.title:x.subject)):'Premium · '+(x.topics?x.title+' — Test '+pn(x):x.subject+' — '+(x.title?'Full Mock Test ':'Test ')+pn(x));
 const optH=o=>/^\s*<svg/i.test(String(o))?String(o):esc(o);
 const figH=f=>f?`<div class="fig">${f}</div>`:'';
 async function report(id){const c=prompt('What is wrong with this question? (wrong answer, unclear wording, spelling, figure problem)');if(c===null)return;
@@ -147,28 +147,28 @@ function freeView(){
     return `<div class="fc" onclick="${go}"><h3>${esc(tt(x))}</h3><p>${x.topics?esc(x.subject)+' · ':''}${x.num_questions} questions · ${x.duration_min} minutes · Negative marking ¼</p>${pill}</div>`};
   const GR={'Quantitative Aptitude':['Quantitative Aptitude'],'Reasoning':['Reasoning'],'Verbal':['Verbal'],
     'Technical':['Programming Concepts','Pseudocode','Network Security and Cloud','Application of MS Office','Computer Fundamentals'],
-    'Behavioral':['Behavioral Test']};
+    'Behavioral':['Behavioral Test'],'Company Specific':[]};
   const BG=Object.keys(GR);
   const sel=window.FSEL&&GR[window.FSEL]?window.FSEL:BG[0];
-  const mine=x=>GR[sel].includes(x.subject);
+  const mine=x=>sel==='Company Specific'?!!x.company:GR[sel].includes(x.subject);
   const full=free.filter(x=>!x.topics&&mine(x)).sort((p,q)=>GR[sel].indexOf(p.subject)-GR[sel].indexOf(q.subject)),topic=free.filter(x=>x.topics&&mine(x));
-  const cnt=sj=>free.filter(x=>GR[sj].includes(x.subject)).length;
+  const cnt=sj=>free.filter(x=>sj==='Company Specific'?!!x.company:GR[sj].includes(x.subject)).length;
   const badges=`<div class="bgs">${BG.map(sj=>`<button class="bg${sj===sel?' on':''}" onclick="FSEL='${sj}';freeView()">${sj}${cnt(sj)?'':' <small>soon</small>'}</button>`).join('')}</div>`;
   const chip=x=>{const st=STAT[x.id];let cls='tb',tag='',go=`start('${x.id}')`;
     if(st&&!['in_progress','expired'].includes(st.state)){cls='tb dn';tag=` · Rank ${st.rank}`;go=`result('${x.id}')`}
     else if(st){cls='tb ip';tag=st.state==='expired'?' · Finish':' · Resume'}
-    return `<button class="${cls}" title="${x.num_questions} questions · ${x.duration_min} minutes" onclick="${go}">${esc(x.topics?x.title:(GR[sel].length>1||sel==='Behavioral'?x.subject:'Full Mock Test'))}${tag}</button>`};
+    return `<button class="${cls}" title="${x.num_questions} questions · ${x.duration_min} minutes" onclick="${go}">${esc(x.company?x.company+' '+x.title:x.topics?x.title:(GR[sel].length>1||sel==='Behavioral'?x.subject:'Full Mock Test'))}${tag}</button>`};
   const note=`<p class="sub" style="margin-top:14px">${full.length?full.map(x=>x.num_questions+' questions · '+x.duration_min+' minutes').filter((v,i,a)=>a.indexOf(v)===i).join(' / '):''}${topic.length?' · Topic tests: 20 questions · 24 minutes':''} · ${full.concat(topic).every(x=>Number(x.negative_marking)===0)?'No negative marking':'Negative marking ¼'} · One attempt per test.</p>`;
   let body;
   if(!cnt(sel)) body=`<div class="fc soon" style="cursor:default"><h3>${sel}</h3><p>Tests for this section are being prepared. Coming soon!</p><span class="pill cs">Coming soon</span></div>`;
-  else body=`<h2>${GR[sel].length>1||sel==='Behavioral'?'Free Tests':'Full Mock Test'}</h2><div class="tbs">${full.map(chip).join('')}</div>
+  else body=`<h2>${GR[sel].length!==1||sel==='Behavioral'?'Free Tests':'Full Mock Test'}</h2><div class="tbs">${full.map(chip).join('')}</div>
    ${topic.length?`<h2>Topic Tests (${topic.length})</h2><div class="tbs">${topic.map(chip).join('')}</div>`:''}${note}`;
-  app.innerHTML=`<p style="margin:16px 0 0"><a href="#" onclick="listView();return false">← Mock Tests</a></p><h1>Free Tests</h1><p class="sub">One free full mock test in every subject, and one free test in every topic. One attempt per test.</p>
+  app.innerHTML=`<p style="margin:16px 0 0"><a href="#" onclick="listView();return false">← Mock Tests</a></p><h1>Free Tests</h1><p class="sub">One free full mock test in every subject, one free test in every topic, and one free test for every company. One attempt per test.</p>
   ${badges}${body}`;
 }
 const GRP={'Quantitative Aptitude':['Quantitative Aptitude'],'Reasoning':['Reasoning'],'Verbal':['Verbal'],
   'Technical':['Programming Concepts','Pseudocode','Network Security and Cloud','Application of MS Office','Computer Fundamentals'],'Behavioral':['Behavioral Test']};
-let PPATH=[];
+let PPATH=[];window.COMING={'TCS':['Advanced']};
 function premView(){INPREM=true;PPATH=[];premNav()}
 function premGo(i){PPATH=(window.PLINKS||[])[i]||[];premNav()}
 function premNav(){
@@ -177,7 +177,7 @@ function premNav(){
   const crumb=(label,path)=>`<p style="margin:16px 0 0"><a href="#" onclick="${path===null?'listView()':go(path)};return false">← ${label}</a></p>`;
   const C=(t,d,pill,oc,soon)=>`<div class="fc${soon?' soon':''}" ${oc?`onclick="${oc}"`:'style="cursor:default"'}><h3>${esc(t)}</h3><p>${d}</p>${pill}</div>`;
   const av=t=>`<span class="pill av">${t}</span>`,cs='<span class="pill cs">Coming soon</span>';
-  const prem=TESTS.filter(x=>!x.is_free);
+  const prem=TESTS.filter(x=>!x.is_free&&!x.company),COMP=TESTS.filter(x=>x.company);
   const subs=sj=>prem.filter(x=>GRP[sj].includes(x.subject));
   const full=sj=>subs(sj).filter(x=>!x.topics),topicT=sj=>subs(sj).filter(x=>x.topics);
   const head=t=>`<h1>${t}</h1>`;
@@ -187,7 +187,30 @@ function premNav(){
     const n=prem.filter(x=>Object.keys(GRP).some(sj=>GRP[sj].includes(x.subject))).length;
     h=crumb('Mock Tests',null)+head('Premium Tests')+`<p class="sub">Full length tests and topic wise tests, each a fresh random paper with test-wise ranking.</p><div class="fgrid">`
      +C('Subject Wise Tests',`${n} tests across 5 subjects: Quantitative Aptitude, Reasoning, Verbal, Technical and Behavioral.`,av('Available'),go(['S']))
-     +C('Company Specific Tests','Timed tests that follow the pattern of popular company hiring tests, section by section.',cs,'',true)+`</div>`;
+     +C('Company Specific Tests',COMP.length?`${COMP.length} tests following the real hiring pattern of ${[...new Set(COMP.map(x=>x.company))].join(', ')}, section by section, with one timer.`:'Timed tests that follow the pattern of popular company hiring tests, section by section.',COMP.length?av('Available'):cs,COMP.length?go(['C']):'',!COMP.length)+`</div>`;
+  }else if(P[0]==='C'){
+    const cos=[...new Set(COMP.map(x=>x.company))];
+    const chipC=x=>{const st=STAT[x.id];let cls='tb',tag='',oc=`start('${x.id}')`;
+      if(st&&!['in_progress','expired'].includes(st.state)){cls='tb dn';tag=` · Rank ${st.rank}`;oc=`result('${x.id}')`}
+      else if(st){cls='tb ip';tag=st.state==='expired'?' · Finish':' · Resume'}
+      return `<button class="${cls}" onclick="${oc}">Test ${x.test_no}${tag}</button>`};
+    if(P.length===1){
+      h=crumb('Premium Tests',[])+head('Company Specific Tests')+`<p class="sub">Pick a company. Each test follows its real pattern, section by section, with a single timer. Every company has 1 free test and 25 premium tests.</p><div class="fgrid">`
+       +cos.map(c=>{const L=COMP.filter(x=>x.company===c);return C(c,`${L.length} tests · ${L.filter(x=>x.is_free).length} free`,av('Available'),go(['C',c]))}).join('')+`</div>`;
+    }else if(P.length===2){
+      const c=P[1],L=COMP.filter(x=>x.company===c),kinds=[...new Set(L.map(x=>x.title.replace(/ Test \d+$/,'')))];
+      const soon=(window.COMING||{})[c]||[];
+      h=crumb('Company Specific Tests',['C'])+head(c)+`<div class="fgrid">`
+       +kinds.map(k=>{const K=L.filter(x=>x.title.startsWith(k+' Test'));return C(k,`${K.length} tests · ${K[0].pattern||''} · ${K[0].num_questions} questions · ${K[0].duration_min} minutes`,av('Available'),go(['C',c,k]))}).join('')
+       +soon.filter(k=>!kinds.includes(k)).map(k=>C(k,'Tests are being prepared.',cs,'',true)).join('')+`</div>`;
+    }else{
+      const c=P[1],k=P[2],K=COMP.filter(x=>x.company===c&&x.title.startsWith(k+' Test')).sort((p,q)=>p.test_no-q.test_no);
+      const chipC2=x=>{const st=STAT[x.id];let cls='tb',tag=x.is_free?' · Free':'',oc=`start('${x.id}')`;
+        if(st&&!['in_progress','expired'].includes(st.state)){cls='tb dn';tag=` · Rank ${st.rank}`;oc=`result('${x.id}')`}
+        else if(st){cls='tb ip';tag=st.state==='expired'?' · Finish':' · Resume'}
+        return `<button class="${cls}" onclick="${oc}">Test ${x.test_no}${tag}</button>`};
+      h=crumb(c,['C',c])+head(c+' · '+k)+`<p class="sub">${esc(K[0].pattern||'')} · ${K[0].num_questions} questions · ${K[0].duration_min} minutes · Negative marking ¼ · One attempt per test.</p><div class="tbs">${K.map(chipC2).join('')}</div>`;
+    }
   }else if(P.length===1){
     h=crumb('Premium Tests',[])+head('Subject Wise Tests')+`<div class="fgrid">`+Object.keys(GRP).map(sj=>{const n=subs(sj).length;
       return C(sj,n?`${n} tests: ${full(sj).length} full length${topicT(sj).length?` and ${topicT(sj).length} topic wise`:''}.`:'Tests are being prepared.',n?av('Available'):cs,n?go(['S',sj]):'',!n)}).join('')+`</div>`;
@@ -230,7 +253,7 @@ async function start(id){
   const {data,error}=await sb.rpc('mt_start',{p_test:id});
   if(error){alert(/time over/.test(error.message)?'Time is over. Your attempt was submitted.':error.message);return backFree()}
   const t=TESTS.find(x=>x.id===id);
-  RUN={id,t,attempt:data.attempt,qs:data.questions,ans:data.draft||{},i:0,ends:new Date(data.ends_at).getTime(),off:0};
+  RUN={id,t,secs:data.sections||[],attempt:data.attempt,qs:data.questions,ans:data.draft||{},i:0,ends:new Date(data.ends_at).getTime(),off:0};
   {const k=RUN.qs.findIndex(q=>!RUN.ans[q.id]);RUN.i=k<0?0:k}
   render();RUN.tick=setInterval(tick,500);tick();
 }
@@ -240,10 +263,10 @@ function tick(){const left=Math.max(0,Math.round((RUN.ends-Date.now())/1000));
   if(left<=0){clearInterval(RUN.tick);submit(true)}}
 function render(){const q=RUN.qs[RUN.i],n=RUN.qs.length;
   app.innerHTML=`<div class="timer"><div class="wrap"><div><b>${esc(tt(RUN.t))}</b> <small style="color:var(--mut)">${RUN.t.topics?esc(RUN.t.subject):''}</small> <small style="color:var(--mut)">${Object.keys(RUN.ans).length}/${n} answered</small></div><div class="t" id="tm">--:--</div></div></div>
-  <div class="card"><small style="color:var(--mut)">Question ${RUN.i+1} of ${n}</small><span class="qid">${esc(q.id)}</span><button class="rp" onclick="report('${q.id}')">Report error</button><p style="font-size:17px;margin:8px 0;white-space:pre-wrap">${esc(q.question)}</p>${figH(q.figure)}
+  <div class="card">${(()=>{const S=(RUN.secs||[]).find(z=>RUN.i>=z.from&&RUN.i<=z.to);return S?`<span class="pill av" style="margin-right:8px">${esc(S.name)} · ${RUN.i-S.from+1}/${S.to-S.from+1}</span>`:''})()}<small style="color:var(--mut)">Question ${RUN.i+1} of ${n}</small><span class="qid">${esc(q.id)}</span><button class="rp" onclick="report('${q.id}')">Report error</button><p style="font-size:17px;margin:8px 0;white-space:pre-wrap">${esc(q.question)}</p>${figH(q.figure)}
   ${q.options.map((o,k)=>{const L='ABCDE'[k];return `<button class="opt ${RUN.ans[q.id]===L?'sel':''}" onclick="pick('${q.id}','${L}')"><b>${L}.</b> ${optH(o)}</button>`}).join('')}
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ln" onclick="nav(-1)" ${RUN.i?'':'disabled'}>Prev</button><button class="btn ln" onclick="clr('${q.id}')">Clear</button><button class="btn" onclick="nav(1)" ${RUN.i<n-1?'':'disabled'}>Next</button><span style="flex:1"></span><button class="btn am" onclick="if(confirm('Submit the test now?'))submit(false)">Submit</button></div></div>
-  <div class="card"><div class="pal">${RUN.qs.map((x,k)=>`<button class="${RUN.ans[x.id]?'a':''} ${k===RUN.i?'cur':''}" onclick="go(${k})">${k+1}</button>`).join('')}</div></div>`;tick()}
+  <div class="card">${(RUN.secs||[]).length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${RUN.secs.map(z=>`<button class="btn ln" onclick="go(${z.from})">${esc(z.name)}</button>`).join('')}</div>`:''}<div class="pal">${RUN.qs.map((x,k)=>`<button class="${RUN.ans[x.id]?'a':''} ${k===RUN.i?'cur':''}" onclick="go(${k})">${k+1}</button>`).join('')}</div></div>`;tick()}
 let sv;function save(){clearTimeout(sv);sv=setTimeout(flush,300)}
 async function flush(){if(!RUN)return;const {error}=await sb.rpc('mt_save',{p_attempt:RUN.attempt,p_answers:RUN.ans});if(error)console.error('save failed',error.message)}
 addEventListener('pagehide',()=>{if(RUN)flush()});
