@@ -216,7 +216,7 @@ function premNav(){
       const soon=(window.COMING||{})[c]||[];
       h=crumb('Company Specific Tests',['C'])+head(c)+`<div class="fgrid">`
        +kinds.map(k=>{const K=L.filter(x=>x.title.startsWith(k+' Test'));return C(k,`${K.length} tests · ${K[0].pattern||''} · ${K[0].num_questions} questions · ${K[0].duration_min} minutes`,av('Available'),go(['C',c,k]))}).join('')
-       +soon.filter(k=>!kinds.includes(k)).map(k=>C(k,'Tests are being prepared.',cs,'',true)).join('')+(c==='Cognizant'?C('Game-Based Assessment Practice','Cognizant\'s game-based round (Switch, Gap, Motion and Grid challenges) is practised in our Gamified Arithmetic course.',av('Open course'),"window.open('/app/','_blank')"):'')+(c==='TCS'?C('Advanced Coding Practice',`${PROBS.length} coding problems in the TCS NQT Prime pattern, with sample cases and solutions. Practice only.`,av('Free'),'tcsView()'):'')+`</div>`;
+       +soon.filter(k=>!kinds.includes(k)).map(k=>C(k,'Tests are being prepared.',cs,'',true)).join('')+(c==='Cognizant'?C('Game-Based Assessment Practice','Cognizant\'s game-based round (Switch, Gap, Motion and Grid challenges) is practised in our Gamified Arithmetic course.',av('Open course'),"window.open('/app/?from=cognizant','_blank')"):'')+(c==='TCS'?C('Advanced Coding Practice',`${PROBS.length} coding problems in the TCS NQT Prime pattern, with sample cases and solutions. Practice only.`,av('Free'),'tcsView()'):'')+`</div>`;
     }else{
       const c=P[1],k=P[2],K=COMP.filter(x=>x.company===c&&x.title.startsWith(k+' Test')).sort((p,q)=>p.test_no-q.test_no);
       const chipC2=x=>{const st=STAT[x.id];let cls='tb',tag='',oc=`start('${x.id}')`;
