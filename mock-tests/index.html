@@ -200,7 +200,7 @@ function freeView(){
   let body;
   if(sel==='Company Specific'&&cos.length) body=`<div class="bgs" style="margin-top:6px">${cos.map(c=>`<button class="bg${c===fco?' on':''}" onclick="FCO='${c}';freeView()">${esc(c)}</button>`).join('')}</div>
    <h2>${esc(fco)} · Free Tests</h2><div class="fgrid">${free.filter(x=>x.company===fco).map(ccard).join('')}</div>
-   <p class="sub" style="margin-top:14px">Section-wise timers follow the real pattern. One attempt per test.</p>`;
+   <p class="sub" style="margin-top:14px">Section-wise timers follow the real pattern. One attempt per test.</p><p class="sub" style="margin-top:10px;font-size:13px;opacity:.85">Note: Company test patterns are taken from reliable public sources and candidate reports. Companies can change their pattern at any time, and these are not official company tests. If a company changes its pattern, these tests still work as practice tests for that company's aptitude and technical rounds.</p>`;
   else if(!cnt(sel)) body=`<div class="fc soon" style="cursor:default"><h3>${sel}</h3><p>Tests for this section are being prepared. Coming soon!</p><span class="pill cs">Coming soon</span></div>`;
   else body=`<h2>${GR[sel].length!==1||sel==='Behavioral'?'Free Tests':'Full Mock Test'}</h2><div class="tbs">${full.map(chip).join('')}</div>
    ${topic.length?`<h2>Topic Tests (${topic.length})</h2><div class="tbs">${topic.map(chip).join('')}</div>`:''}${note}`;
@@ -236,12 +236,12 @@ function premNav(){
       else if(st){cls='tb ip';tag=st.state==='expired'?' · Finish':' · Resume'}
       return `<button class="${cls}" onclick="${oc}">Test ${x.test_no}${tag}</button>`};
     if(P.length===1){
-      h=crumb('Premium Tests',[])+head('Company Specific Tests')+`<p class="sub">Pick a company. Each test follows the company's real pattern, with section-wise or single timers exactly as in the actual test. Free company tests are under Free Tests.</p><div class="fgrid">`
+      h=crumb('Premium Tests',[])+head('Company Specific Tests')+`<p class="sub">Pick a company. Each test follows the company's real pattern, with section-wise or single timers exactly as in the actual test. Free company tests are under Free Tests.</p><p class="sub" style="margin-top:10px;font-size:13px;opacity:.85">Note: Company test patterns are taken from reliable public sources and candidate reports. Companies can change their pattern at any time, and these are not official company tests. If a company changes its pattern, these tests still work as practice tests for that company's aptitude and technical rounds.</p><div class="fgrid">`
        +cos.map(c=>{const L=COMP.filter(x=>x.company===c);return C(c,`${L.length} premium tests`,av('Available'),go(['C',c]))}).join('')+`</div>`;
     }else if(P.length===2){
       const c=P[1],L=COMP.filter(x=>x.company===c),kinds=[...new Set(L.map(x=>x.title.replace(/ Test \d+$/,'')))];
       const soon=(window.COMING||{})[c]||[];
-      h=crumb('Company Specific Tests',['C'])+head(c)+`<div class="fgrid">`
+      h=crumb('Company Specific Tests',['C'])+head(c)+`<p class="sub" style="margin-top:10px;font-size:13px;opacity:.85">Note: Company test patterns are taken from reliable public sources and candidate reports. Companies can change their pattern at any time, and these are not official company tests. If a company changes its pattern, these tests still work as practice tests for that company's aptitude and technical rounds.</p><div class="fgrid">`
        +kinds.map(k=>{const K=L.filter(x=>x.title.startsWith(k+' Test'));return C(k,`${K.length} tests · ${K[0].pattern||''} · ${K[0].num_questions} questions · ${K[0].duration_min} minutes`,av('Available'),go(['C',c,k]))}).join('')
        +soon.filter(k=>!kinds.includes(k)).map(k=>C(k,'Tests are being prepared.',cs,'',true)).join('')+(c==='Cognizant'?C('Game-Based Assessment Practice','Cognizant\'s game-based round (Switch, Gap, Motion and Grid challenges) is practised in our Gamified Arithmetic course.',av('Open course'),"window.open('/app/?from=cognizant','_blank')"):'')+(c==='Cognizant'?C('Automata Fix Practice',`${AF.length} coding problems in the Cognizant Automata Fix style: find the bug in the program, fix it and check the explanation.`,av('Free'),'afView()'):'')+(c==='TCS'?C('Advanced Coding Practice',`${PROBS.length} coding problems in the TCS NQT Prime pattern, with sample cases and solutions. Practice only.`,av('Free'),'tcsView()'):'')+`</div>`;
     }else{
@@ -250,7 +250,7 @@ function premNav(){
         if(st&&!['in_progress','expired'].includes(st.state)){cls='tb dn';tag=` · Rank ${st.rank}`;oc=`result('${x.id}')`}
         else if(st){cls='tb ip';tag=st.state==='expired'?' · Finish':' · Resume'}
         return `<button class="${cls}" onclick="${oc}">Test ${x.test_no-1}${tag}</button>`};
-      h=crumb(c,['C',c])+head(c+' · '+k)+`<p class="sub">${esc(K[0].pattern||'')} · ${K[0].num_questions} questions · ${K[0].duration_min} minutes · ${Number(K[0].negative_marking)===0?'No negative marking':'Negative marking ¼'} · One attempt per test.</p><div class="tbs">${K.map(chipC2).join('')}</div>`;
+      h=crumb(c,['C',c])+head(c+' · '+k)+`<p class="sub">${esc(K[0].pattern||'')} · ${K[0].num_questions} questions · ${K[0].duration_min} minutes · ${Number(K[0].negative_marking)===0?'No negative marking':'Negative marking ¼'} · One attempt per test.</p><p class="sub" style="margin-top:10px;font-size:13px;opacity:.85">Note: Company test patterns are taken from reliable public sources and candidate reports. Companies can change their pattern at any time, and these are not official company tests. If a company changes its pattern, these tests still work as practice tests for that company's aptitude and technical rounds.</p><div class="tbs">${K.map(chipC2).join('')}</div>`;
     }
   }else if(P.length===1){
     h=crumb('Premium Tests',[])+head('Subject Wise Tests')+`<div class="fgrid">`+Object.keys(GRP).map(sj=>{const n=subs(sj).length;
