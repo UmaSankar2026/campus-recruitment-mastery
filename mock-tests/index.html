@@ -170,7 +170,7 @@ function freeView(){
 }
 const GRP={'Quantitative Aptitude':['Quantitative Aptitude'],'Reasoning':['Reasoning'],'Verbal':['Verbal'],
   'Technical':['Programming Concepts','Pseudocode','Network Security and Cloud','Application of MS Office','Computer Fundamentals'],'Behavioral':['Behavioral Test']};
-let PPATH=[];window.COMING={'TCS':['Advanced']};
+let PPATH=[];window.COMING={};
 function premView(){INPREM=true;PPATH=[];premNav()}
 function premGo(i){PPATH=(window.PLINKS||[])[i]||[];premNav()}
 function premNav(){
@@ -200,11 +200,11 @@ function premNav(){
       h=crumb('Premium Tests',[])+head('Company Specific Tests')+`<p class="sub">Pick a company. Each test follows its real pattern, section by section, with a single timer. Free company tests are under Free Tests.</p><div class="fgrid">`
        +cos.map(c=>{const L=COMP.filter(x=>x.company===c);return C(c,`${L.length} premium tests`,av('Available'),go(['C',c]))}).join('')+`</div>`;
     }else if(P.length===2){
-      const c=P[1],L=COMP.filter(x=>x.company===c),kinds=[...new Set(L.map(x=>x.title.replace(/ Test \d+$/,'')))];
+      const c=P[1],L=COMP.filter(x=>x.company===c),kinds=[...new Set(L.map(x=>x.title.replace(/ Test \d+$/,'')))].sort();
       const soon=(window.COMING||{})[c]||[];
       h=crumb('Company Specific Tests',['C'])+head(c)+`<div class="fgrid">`
        +kinds.map(k=>{const K=L.filter(x=>x.title.startsWith(k+' Test'));return C(k,`${K.length} tests · ${K[0].pattern||''} · ${K[0].num_questions} questions · ${K[0].duration_min} minutes`,av('Available'),go(['C',c,k]))}).join('')
-       +soon.filter(k=>!kinds.includes(k)).map(k=>C(k,'Tests are being prepared.',cs,'',true)).join('')+`</div>`;
+       +soon.filter(k=>!kinds.includes(k)).map(k=>C(k,'Tests are being prepared.',cs,'',true)).join('')+(c==='TCS'?C('Advanced Coding Practice',`${PROBS.length} coding problems in the TCS NQT Prime pattern, with sample cases and solutions. Practice only.`,av('Free'),'tcsView()'):'')+`</div>`;
     }else{
       const c=P[1],k=P[2],K=COMP.filter(x=>x.company===c&&x.title.startsWith(k+' Test')).sort((p,q)=>p.test_no-q.test_no);
       const chipC2=x=>{const st=STAT[x.id];let cls='tb',tag='',oc=`start('${x.id}')`;
