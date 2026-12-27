@@ -795,5 +795,24 @@ async function loadGames(){
   if(S.session){ if(await claimDevice()) await goDash(); } else render();
 })();
 </script>
+  <!-- Back to Cognizant: paste this block just before the LAST </body> of /app/index.html. Shows only when GA was opened from the Cognizant page. Payment/other code untouched. -->
+<script>
+(function(){
+  try{
+    var p=new URLSearchParams(location.search);
+    if(p.get('from')==='cognizant') sessionStorage.setItem('crm_from','cognizant');
+    if(sessionStorage.getItem('crm_from')!=='cognizant') return;
+    var b=document.createElement('a');
+    b.href='/mock-tests/';
+    b.textContent='\u2190 Back to Cognizant Mock Tests';
+    b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:99999;background:#0b1b3a;color:#fff;font:600 13px/1 system-ui,sans-serif;padding:10px 14px;border-radius:22px;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.35)';
+    b.onclick=function(e){
+      if(window.opener&&!window.opener.closed){e.preventDefault();window.close();setTimeout(function(){location.href='/mock-tests/'},300);}
+    };
+    document.body.appendChild(b);
+  }catch(e){}
+})();
+</script>
+
 </body>
 </html>
