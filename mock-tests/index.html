@@ -200,18 +200,18 @@ function premNav(){
       h=crumb('Premium Tests',[])+head('Company Specific Tests')+`<p class="sub">Pick a company. Each test follows its real pattern, section by section, with a single timer. Free company tests are under Free Tests.</p><div class="fgrid">`
        +cos.map(c=>{const L=COMP.filter(x=>x.company===c);return C(c,`${L.length} premium tests`,av('Available'),go(['C',c]))}).join('')+`</div>`;
     }else if(P.length===2){
-      const c=P[1],L=COMP.filter(x=>x.company===c),kinds=[...new Set(L.map(x=>x.title.replace(/ Test \d+$/,'')))].sort();
+      const c=P[1],L=COMP.filter(x=>x.company===c),kinds=[...new Set(L.map(x=>x.title.replace(/ Test \d+$/,'')))];
       const soon=(window.COMING||{})[c]||[];
       h=crumb('Company Specific Tests',['C'])+head(c)+`<div class="fgrid">`
        +kinds.map(k=>{const K=L.filter(x=>x.title.startsWith(k+' Test'));return C(k,`${K.length} tests · ${K[0].pattern||''} · ${K[0].num_questions} questions · ${K[0].duration_min} minutes`,av('Available'),go(['C',c,k]))}).join('')
-       +soon.filter(k=>!kinds.includes(k)).map(k=>C(k,'Tests are being prepared.',cs,'',true)).join('')+(c==='TCS'?C('Advanced Coding Practice',`${PROBS.length} coding problems in the TCS NQT Prime pattern, with sample cases and solutions. Practice only.`,av('Free'),'tcsView()'):'')+`</div>`;
+       +soon.filter(k=>!kinds.includes(k)).map(k=>C(k,'Tests are being prepared.',cs,'',true)).join('')+(c==='Cognizant'?C('Game-Based Assessment Practice','Cognizant\'s game-based round (Switch, Gap, Motion and Grid challenges) is practised in our Gamified Arithmetic course.',av('Open course'),"location.href='/app/'"):'')+(c==='TCS'?C('Advanced Coding Practice',`${PROBS.length} coding problems in the TCS NQT Prime pattern, with sample cases and solutions. Practice only.`,av('Free'),'tcsView()'):'')+`</div>`;
     }else{
       const c=P[1],k=P[2],K=COMP.filter(x=>x.company===c&&x.title.startsWith(k+' Test')).sort((p,q)=>p.test_no-q.test_no);
       const chipC2=x=>{const st=STAT[x.id];let cls='tb',tag='',oc=`start('${x.id}')`;
         if(st&&!['in_progress','expired'].includes(st.state)){cls='tb dn';tag=` · Rank ${st.rank}`;oc=`result('${x.id}')`}
         else if(st){cls='tb ip';tag=st.state==='expired'?' · Finish':' · Resume'}
         return `<button class="${cls}" onclick="${oc}">Test ${x.test_no-1}${tag}</button>`};
-      h=crumb(c,['C',c])+head(c+' · '+k)+`<p class="sub">${esc(K[0].pattern||'')} · ${K[0].num_questions} questions · ${K[0].duration_min} minutes · Negative marking ¼ · One attempt per test.</p><div class="tbs">${K.map(chipC2).join('')}</div>`;
+      h=crumb(c,['C',c])+head(c+' · '+k)+`<p class="sub">${esc(K[0].pattern||'')} · ${K[0].num_questions} questions · ${K[0].duration_min} minutes · ${Number(K[0].negative_marking)===0?'No negative marking':'Negative marking ¼'} · One attempt per test.</p><div class="tbs">${K.map(chipC2).join('')}</div>`;
     }
   }else if(P.length===1){
     h=crumb('Premium Tests',[])+head('Subject Wise Tests')+`<div class="fgrid">`+Object.keys(GRP).map(sj=>{const n=subs(sj).length;
@@ -256,25 +256,27 @@ async function start(id){
   if(error){alert(/time over/.test(error.message)?'Time is over. Your attempt was submitted.':error.message);return backFree()}
   const t=TESTS.find(x=>x.id===id);
   RUN={id,t,secs:data.sections||[],attempt:data.attempt,qs:data.questions,ans:data.draft||{},i:0,ends:new Date(data.ends_at).getTime(),off:0};
-  {const k=RUN.qs.findIndex(q=>!RUN.ans[q.id]);RUN.i=k<0?0:k}
+  RUN.si=data.sec_idx||0;{const c=cs(),lo=c?c.from:0,hi=c?c.to:RUN.qs.length-1;let k=-1;for(let j=lo;j<=hi;j++)if(!RUN.ans[RUN.qs[j].id]){k=j;break}RUN.i=k<0?lo:k}
   render();RUN.tick=setInterval(tick,500);tick();
 }
+const cs=()=>RUN&&RUN.secs&&RUN.secs.length&&RUN.secs[0].mins?RUN.secs[RUN.si||0]:null;
+async function advanceSec(auto){if(RUN.adv)return;if(!auto&&!confirm('Finish this section now? You cannot come back to it.'))return;RUN.adv=true;await flush();const {data,error}=await sb.rpc('mt_next_section',{p_attempt:RUN.attempt});RUN.adv=false;if(error){alert(error.message);return}RUN.si=data.sec_idx;RUN.ends=new Date(data.ends_at).getTime();RUN.i=cs().from;render();scrollTo(0,0)}
 function tick(){const left=Math.max(0,Math.round((RUN.ends-Date.now())/1000));
   const m=String(Math.floor(left/60)).padStart(2,'0'),s=String(left%60).padStart(2,'0'),el=$('#tm');
   if(el){el.textContent=m+':'+s;el.classList.toggle('low',left<=120)}
-  if(left<=0){clearInterval(RUN.tick);submit(true)}}
+  if(left<=0){const c=cs();if(c&&RUN.si<RUN.secs.length-1){if(!RUN.adv)advanceSec(true)}else{clearInterval(RUN.tick);submit(true)}}}
 function render(){const q=RUN.qs[RUN.i],n=RUN.qs.length;
-  app.innerHTML=`<div class="timer"><div class="wrap"><div><b>${esc(tt(RUN.t))}</b> <small style="color:var(--mut)">${RUN.t.topics?esc(RUN.t.subject):''}</small> <small style="color:var(--mut)">${Object.keys(RUN.ans).length}/${n} answered</small></div><div class="t" id="tm">--:--</div></div></div>
+  app.innerHTML=`<div class="timer"><div class="wrap"><div><b>${esc(tt(RUN.t))}</b>${cs()?` <small style="color:var(--mut)">· Section ${RUN.si+1} of ${RUN.secs.length}</small>`:''} <small style="color:var(--mut)">${RUN.t.topics?esc(RUN.t.subject):''}</small> <small style="color:var(--mut)">${Object.keys(RUN.ans).length}/${n} answered</small></div><div class="t" id="tm">--:--</div></div></div>
   <div class="card">${(()=>{const S=(RUN.secs||[]).find(z=>RUN.i>=z.from&&RUN.i<=z.to);return S?`<span class="pill av" style="margin-right:8px">${esc(S.name)} · ${RUN.i-S.from+1}/${S.to-S.from+1}</span>`:''})()}<small style="color:var(--mut)">Question ${RUN.i+1} of ${n}</small><span class="qid">${esc(q.id)}</span><button class="rp" onclick="report('${q.id}')">Report error</button>${figTop(q)?figH(q.figure):''}<p style="font-size:17px;margin:8px 0;white-space:pre-wrap">${fmtQ(q.question)}</p>${figTop(q)?'':figH(q.figure)}
   ${q.options.map((o,k)=>{const L='ABCDE'[k];return `<button class="opt ${RUN.ans[q.id]===L?'sel':''}" onclick="pick('${q.id}','${L}')"><b>${L}.</b> ${optH(o)}</button>`}).join('')}
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ln" onclick="nav(-1)" ${RUN.i?'':'disabled'}>Prev</button><button class="btn ln" onclick="clr('${q.id}')">Clear</button><button class="btn" onclick="nav(1)" ${RUN.i<n-1?'':'disabled'}>Next</button><span style="flex:1"></span><button class="btn am" onclick="if(confirm('Submit the test now?'))submit(false)">Submit</button></div></div>
-  <div class="card">${(RUN.secs||[]).length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${RUN.secs.map(z=>`<button class="btn ln" onclick="go(${z.from})">${esc(z.name)}</button>`).join('')}</div>`:''}<div class="pal">${RUN.qs.map((x,k)=>`<button class="${RUN.ans[x.id]?'a':''} ${k===RUN.i?'cur':''}" onclick="go(${k})">${k+1}</button>`).join('')}</div></div>`;tick()}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ln" onclick="nav(-1)" ${RUN.i>(cs()?cs().from:0)?'':'disabled'}>Prev</button><button class="btn ln" onclick="clr('${q.id}')">Clear</button>${cs()&&RUN.i===cs().to&&RUN.si<RUN.secs.length-1?`<button class="btn am" onclick="advanceSec(false)">Finish Section</button>`:`<button class="btn" onclick="nav(1)" ${RUN.i<(cs()?cs().to:n-1)?'':'disabled'}>Next</button>`}<span style="flex:1"></span><button class="btn am" onclick="if(confirm('Submit the test now?'))submit(false)">Submit</button></div></div>
+  <div class="card">${(RUN.secs||[]).length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${RUN.secs.map((z,zi)=>cs()?`<span class="pill ${zi===RUN.si?'av':'cs'}" style="padding:8px 12px">${esc(z.name)} · ${z.mins} min${zi<RUN.si?' · done':''}</span>`:`<button class="btn ln" onclick="go(${z.from})">${esc(z.name)}</button>`).join('')}</div>`:''}<div class="pal">${RUN.qs.map((x,k)=>({x,k})).filter(o=>!cs()||(o.k>=cs().from&&o.k<=cs().to)).map(({x,k})=>`<button class="${RUN.ans[x.id]?'a':''} ${k===RUN.i?'cur':''}" onclick="go(${k})">${k+1}</button>`).join('')}</div></div>`;tick()}
 let sv;function save(){clearTimeout(sv);sv=setTimeout(flush,300)}
 async function flush(){if(!RUN)return;const {error}=await sb.rpc('mt_save',{p_attempt:RUN.attempt,p_answers:RUN.ans});if(error)console.error('save failed',error.message)}
 addEventListener('pagehide',()=>{if(RUN)flush()});
 function pick(id,L){RUN.ans[id]=L;save();render()}function clr(id){delete RUN.ans[id];save();render()}
-function nav(d){RUN.i+=d;render();scrollTo(0,0)}function go(k){RUN.i=k;render();scrollTo(0,0)}
-async function submit(auto){clearInterval(RUN.tick);app.innerHTML='<div class="card">Submitting…</div>';
+function nav(d){const c=cs(),k=RUN.i+d;if(c&&(k<c.from||k>c.to))return;RUN.i=k;render();scrollTo(0,0)}function go(k){const c=cs();if(c&&(k<c.from||k>c.to))return;RUN.i=k;render();scrollTo(0,0)}
+async function submit(auto){clearInterval(RUN.tick);app.innerHTML='<div class="card">Submitting…</div>';await flush();
   const {data,error}=await sb.rpc('mt_submit',{p_attempt:RUN.attempt,p_answers:RUN.ans});
   if(error){alert(error.message);return backFree()}showResult(data,RUN.t,auto)}
 async function backFree(){await loadTests();INPREM?premNav():freeView()}
