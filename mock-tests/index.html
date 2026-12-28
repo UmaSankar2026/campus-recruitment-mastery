@@ -61,7 +61,10 @@ const tt=x=>x.company?x.company+' — '+x.title:x.is_free?(x.topics?x.title:(x.t
 const optH=o=>/^\s*<svg/i.test(String(o))?String(o):esc(o);
 const fmtQ=t=>esc(String(t??'').replace(/[ \t]*\b(Question:)/,'\n\n$1').replace(/[ \t]+(Statement I:|Statement II:)/g,'\n$1'));
 const figTop=q=>!!(q.figure&&(q.set_id||!/^\s*<svg/i.test(q.figure)));
-const figH=f=>f?`<div class="fig">${f}</div>`:'';
+/* non-verbal reasoning figures were stretched to the full page width; cap them (Quant and geometry figures already carry their own max-width and are left alone) */
+const sizeFig=f=>String(f).replace(/<svg\b([^>]*)>/gi,(m,a)=>{if(!/width="100%"/.test(a)||/max-width/.test(a))return m;const v=a.match(/viewBox="\s*-?[\d.]+[ ,]+-?[\d.]+[ ,]+([\d.]+)[ ,]+[\d.]+"/);if(!v)return m;const w=Math.min(500,Math.max(180,Math.round(v[1]*2)));
+  a=/style="/.test(a)?a.replace(/style="/,'style="max-width:'+w+'px;'):a+' style="max-width:'+w+'px;height:auto"';return '<svg'+a+'>'});
+const figH=f=>f?`<div class="fig">${sizeFig(f)}</div>`:'';
 async function report(id){const c=prompt('What is wrong with this question? (wrong answer, unclear wording, spelling, figure problem)');if(c===null)return;
   const {error}=await sb.rpc('mt_report',{p_qid:id,p_comment:c});alert(error?'Could not send the report: '+error.message:'Thank you. Your report has been sent. The question will be checked.')}
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
