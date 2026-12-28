@@ -46,7 +46,7 @@ pre.code{background:#0F172A;color:#E2E8F0;border-radius:10px;padding:14px;overfl
 .pill{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:6px 14px}
 .pill.av{background:#C8E6C9;color:#2E7D32}.pill.cs{background:#FFE9B8;color:#8A5A00}.pill.dn{background:#DBEAFE;color:#1E40AF}.pill.ip{background:#FDE68A;color:#92400E}
 .fc.soon{border-left-color:#F59E0B;cursor:pointer}
-.tbs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.tb{border:1px solid #BFD8C6;background:#EAF6EE;color:#14532D;border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}.tb:hover{background:#D7EEDF}.tb.dn{background:#DBEAFE;border-color:#BCD3F7;color:#1E40AF}.tb.ip{background:#FDE68A;border-color:#F3D26B;color:#92400E}
+.tbs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.tb{border:1px solid #BFD8C6;background:#EAF6EE;color:#14532D;border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}.tb:hover{background:#D7EEDF}.tb.dn{background:#DBEAFE;border-color:#BCD3F7;color:#1E40AF}.tb.sel{background:#14532D;border-color:#14532D;color:#fff}.tb.ip{background:#FDE68A;border-color:#F3D26B;color:#92400E}
 .bgs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.bg{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}.bg.on{background:#0f172a;color:#fff;border-color:#0f172a}.bg small{font-weight:600;opacity:.7}
 .fgrid{display:grid;gap:14px;margin:14px 0}@media(min-width:700px){.fgrid{grid-template-columns:1fr 1fr}}
 </style></head><body>
@@ -294,7 +294,7 @@ function freeView(){
     const nm=x.title.replace(/ Free Test$/,'');
     return `<div class="fc" onclick="${go}"><h3>${esc(nm)}</h3><p>${esc(x.pattern||'')} · ${x.num_questions} questions · ${Number(x.negative_marking)===0?'No negative marking':'Negative marking ¼'}</p>${pill}</div>`};
   let body;
-  if(sel==='Company Specific'&&cos.length) body=`<div class="bgs" style="margin-top:6px">${cos.map(c=>`<button class="bg${c===fco?' on':''}" onclick="FCO='${c}';freeView()">${esc(c)}</button>`).join('')}</div>
+  if(sel==='Company Specific'&&cos.length) body=`<div class="bgs" style="margin-top:6px">${cos.map(c=>`<button class="tb${c===fco?' sel':''}" onclick="FCO='${c}';freeView()">${esc(c)}</button>`).join('')}</div>
    <h2>${esc(fco)} · Free Tests</h2><div class="fgrid">${free.filter(x=>x.company===fco).map(ccard).join('')}</div>
    <p class="sub" style="margin-top:14px">Section-wise timers follow the real pattern. One attempt per test.</p><p class="sub" style="margin-top:10px;font-size:13px;opacity:.85">Note: Company test patterns are taken from reliable public sources and candidate reports. Companies can change their pattern at any time, and these are not official company tests. If a company changes its pattern, these tests still work as practice tests for that company's aptitude and technical rounds.</p>`;
   else if(!cnt(sel)) body=`<div class="fc soon" style="cursor:default"><h3>${sel}</h3><p>Tests for this section are being prepared. Coming soon!</p><span class="pill cs">Coming soon</span></div>`;
