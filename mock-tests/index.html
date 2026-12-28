@@ -71,23 +71,53 @@ const SUBJ=['Programming Concepts','Pseudocode','Network Security and Cloud','Ap
 async function init(){
   const {data}=await sb.auth.getSession();U=data.session?.user||null;
   if(!U){return loginView();}
-  const p=await sb.from('profiles').select('full_name').maybeSingle();
+  const p=await sb.from('profiles').select('full_name,mobile,college,branch,year').maybeSingle();
+  const pd=p.data;
+  if(pd&&!(pd.mobile&&pd.college&&pd.branch&&pd.year)){return profileView(pd.full_name)}
   $('#who').innerHTML=`<small style="color:#fff;font-size:12px;letter-spacing:0;text-transform:none">${esc(p.data?.full_name||U.email)} · <a href="#" id="lo" style="color:#FBBF24">Logout</a></small>`;
   $('#lo').onclick=async e=>{e.preventDefault();await sb.auth.signOut();location.reload()};
   await listView();
+}
+/* ---------- one-time profile completion ---------- */
+function profileView(name){
+  app.innerHTML=`<h1>Complete your profile</h1><p class="sub">Welcome${name?', '+esc(name):''}! Please add a few details once. We use them for support and to improve the tests. Your mobile number is not shown to anyone.</p>
+  <div class="card"><input id="pm" inputmode="numeric" maxlength="10" placeholder="Mobile number (10 digits)">
+  <input id="pc" placeholder="College" style="margin-top:8px"><input id="pb" placeholder="Branch" style="margin-top:8px">
+  <select id="py" style="margin-top:8px;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px"><option value="">Year of study</option><option>1st</option><option>2nd</option><option>3rd</option><option>4th</option><option>Passed out</option></select>
+  <label style="display:block;font-size:13px;margin-top:8px"><input type="checkbox" id="pu" style="width:auto"> (Optional) Send me updates about jobs, internships and entrance tests by email.</label>
+  <div class="msg" id="pe" style="color:#B91C1C"></div><button class="btn am" id="pg">Save and continue</button>
+  <p class="sub" style="font-size:12px;margin-top:10px">See our <a href="/privacy" target="_blank">Privacy Policy</a>.</p></div>`;
+  $('#pg').onclick=async()=>{const m=$('#pm').value.trim(),c=$('#pc').value.trim(),b=$('#pb').value.trim(),y=$('#py').value;
+    if(!/^[6-9]\d{9}$/.test(m))return $('#pe').textContent='Enter a valid 10-digit mobile number';
+    if(c.length<2||b.length<2||!y)return $('#pe').textContent='Please fill college, branch and year';
+    $('#pg').disabled=true;
+    const {error}=await sb.rpc('mt_complete_profile',{p_mobile:m,p_college:c,p_branch:b,p_year:y,p_updates:$('#pu').checked});
+    if(error){$('#pg').disabled=false;return $('#pe').textContent=error.message}
+    init()};
 }
 /* ---------- login ---------- */
 function loginView(){
   app.innerHTML=`<h1>Mock Tests</h1><p class="sub">Login with your email to take tests. Your name appears on the rank list.</p>
   <div class="card"><div id="s1"><input id="em" type="email" placeholder="Email">
-  <div id="nm" class="hide"><input id="name" placeholder="Full name (shown on the rank list)"></div>
+  <div id="nm" class="hide"><input id="name" placeholder="Full name (shown on the rank list)">
+   <input id="mob" inputmode="numeric" maxlength="10" placeholder="Mobile number (10 digits)" style="margin-top:8px">
+   <input id="col" placeholder="College" style="margin-top:8px"><input id="brn" placeholder="Branch" style="margin-top:8px">
+   <select id="yr" style="margin-top:8px;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px"><option value="">Year of study</option><option>1st</option><option>2nd</option><option>3rd</option><option>4th</option><option>Passed out</option></select>
+   <label style="display:block;font-size:13px;margin-top:8px"><input type="checkbox" id="agr" style="width:auto"> I agree to the <a href="/terms" target="_blank">Terms</a>, <a href="/privacy" target="_blank">Privacy Policy</a> and <a href="/refund" target="_blank">Refund Policy</a> (no refunds on paid tests).</label>
+   <label style="display:block;font-size:13px;margin-top:6px"><input type="checkbox" id="upd" style="width:auto"> (Optional) Send me updates about jobs, internships and entrance tests by email.</label></div>
   <label style="font-size:13px"><input type="checkbox" id="newu" style="width:auto"> I'm new here</label>
   <div class="msg" id="m1"></div><button class="btn am" id="send">Send OTP</button></div>
   <div id="s2" class="hide"><input id="otp" inputmode="numeric" placeholder="Enter OTP from email"><div class="msg" id="m2"></div><button class="btn am" id="ver">Verify & continue</button></div></div>`;
   $('#newu').onchange=e=>$('#nm').classList.toggle('hide',!e.target.checked);
   $('#send').onclick=async()=>{const em=$('#em').value.trim(),nu=$('#newu').checked,name=$('#name').value.trim();
     if(!em)return $('#m1').textContent='Enter email';if(nu&&name.length<3)return $('#m1').textContent='Enter your full name';
-    const {error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:nu,data:nu?{full_name:name}:undefined}});
+    let meta;
+    if(nu){const mob=$('#mob').value.trim(),col=$('#col').value.trim(),brn=$('#brn').value.trim(),yr=$('#yr').value;
+      if(!/^[6-9]\d{9}$/.test(mob))return $('#m1').textContent='Enter a valid 10-digit mobile number';
+      if(col.length<2||brn.length<2||!yr)return $('#m1').textContent='Please fill college, branch and year';
+      if(!$('#agr').checked)return $('#m1').textContent='Please accept the Terms and Privacy Policy';
+      meta={full_name:name,mobile:mob,college:col,branch:brn,year:yr,updates_opt_in:$('#upd').checked?'true':'false'}}
+    const {error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:nu,data:nu?meta:undefined}});
     if(error)return $('#m1').textContent=nu?error.message:'No account found. Tick "I\'m new here" to register.';
     pend=em;$('#s1').classList.add('hide');$('#s2').classList.remove('hide')};
   $('#ver').onclick=async()=>{const {error}=await sb.auth.verifyOtp({email:pend,token:$('#otp').value.trim(),type:'email'});
